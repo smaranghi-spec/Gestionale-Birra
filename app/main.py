@@ -17,7 +17,7 @@ from .routers import attrezzature, calendario, pulizie, inventario, birre_pub
 from .routers import prezzi, fattura, brewmonk, soci
 from .routers import impianto, profili_acqua, costo_ricetta, tracciabilita
 from .routers import strumenti, lista_acquisti, ai_assistant, aggiunte_cotta, importa_foto
-from .routers import prodotti_finiti, costi_fissi, export_db, api_inventario, api_notifiche, dashboard, iot, procedure
+from .routers import prodotti_finiti, costi_fissi, export_db, api_inventario, api_notifiche, dashboard, iot, procedure, fonti_scientifiche
 
 # ── MODULO SaaS (multi-tenancy additiva in-memory) ──────────────────────────
 from .saas import tenancy as saas_tenancy
@@ -581,6 +581,7 @@ app.include_router(api_notifiche.router)
 app.include_router(dashboard.router)
 app.include_router(iot.router)
 app.include_router(procedure.router)
+app.include_router(fonti_scientifiche.router)
 app.include_router(saas_router.router)
 
 from .saas import configuratore_router

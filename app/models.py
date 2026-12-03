@@ -594,3 +594,30 @@ class ProceduraOperativa(Base):
     attiva = Column(Boolean, default=True)
     updated_at = Column(String, default=lambda: datetime.now().strftime("%Y-%m-%d %H:%M"))
 
+
+# ── DATABASE FONTI SCIENTIFICHE PER RISOLUZIONE PROBLEMI ──────────────────────
+
+class FonteScientifica(Base):
+    """Database di fonti scientifiche e letteratura birraria per diagnostica e risoluzione problemi."""
+    __tablename__ = "fonti_scientifiche"
+    id = Column(Integer, primary_key=True, index=True)
+    codice = Column(String, index=True, nullable=False)        # es. SCI-01
+    problema = Column(String, index=True, nullable=False)      # es. "Diacetile (aroma di burro / popcorn)"
+    categoria = Column(String, default="off_flavor")           # off_flavor / fermentazione / ammostamento / luppolatura / stabilita / microbiologia
+    fase = Column(String, default="fermentazione")             # brewday / fermentazione / condizionamento / imbottigliamento / degustazione
+    gravita = Column(String, default="alta")                   # critica / alta / media / bassa
+    composto_chimico = Column(String, nullable=True)           # es. "2,3-Butanedione (VDK) · Soglia 0.02–0.15 mg/L"
+    sintomi = Column(Text, nullable=True)                      # Sintomi sensoriali, analitici o di processo
+    cause_scientifiche = Column(Text, nullable=True)           # Meccanismo biochimico / microbiologico / termodinamico
+    soluzione_immediata = Column(Text, nullable=True)          # Azioni correttive sul lotto in corso
+    prevenzione = Column(Text, nullable=True)                  # Interventi preventivi su ricetta / SOP / impianto
+    parametri_soglia = Column(String, nullable=True)           # Valori critici quantitativi
+    fonte_titolo = Column(String, nullable=False)              # Titolo articolo scientifico o manuale
+    fonte_autori = Column(String, nullable=True)               # Autori e anno
+    fonte_rivista = Column(String, nullable=True)              # Rivista / Editore (JASBC, JIB, MBAA TQ, VLB, ecc.)
+    doi_url = Column(String, nullable=True)                    # DOI o URL ufficiale della fonte
+    livello_evidenza = Column(String, default="Peer-Reviewed") # Peer-Reviewed / Standard ASBC-EBC / Manuale Tecnico / Nota Birrificio
+    tags = Column(String, nullable=True)                       # Parole chiave separate da virgola per ricerca e RAG AI
+    created_at = Column(String, default=lambda: datetime.now().strftime("%Y-%m-%d %H:%M"))
+
+

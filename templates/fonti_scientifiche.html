@@ -1,0 +1,551 @@
+{% extends "base.html" %}
+{% block title %}Database Fonti Scientifiche — Risoluzione Problemi{% endblock %}
+
+{% block extra_style %}
+.sci-hero {
+  background: linear-gradient(135deg, #0f172a 0%, #1c2333 100%);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px 22px;
+  margin-bottom: 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.symptom-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.sym-chip {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  transition: all .15s;
+}
+.sym-chip:hover {
+  border-color: var(--amber);
+  color: var(--amber);
+  background: var(--amber-dim);
+}
+.cat-bar {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.cat-pill {
+  padding: 6px 13px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: all .15s;
+}
+.cat-pill:hover, .cat-pill.active {
+  background: var(--amber-dim);
+  border-color: var(--amber);
+  color: var(--amber);
+}
+.sci-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px 20px;
+  margin-bottom: 16px;
+  transition: border-color .15s;
+}
+.sci-card:hover {
+  border-color: rgba(245, 158, 11, 0.5);
+}
+.sci-card.critica {
+  border-left: 4px solid var(--red);
+}
+.sci-card.alta {
+  border-left: 4px solid var(--amber);
+}
+.sci-card.media {
+  border-left: 4px solid var(--blue);
+}
+.sci-card.bassa {
+  border-left: 4px solid var(--green);
+}
+.sci-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-top: 12px;
+}
+@media (max-width: 960px) {
+  .sci-grid-3 { grid-template-columns: 1fr; }
+}
+.sci-box {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 14px;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.sci-box-title {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sci-cite {
+  margin-top: 12px;
+  padding: 10px 14px;
+  background: rgba(88, 166, 255, 0.06);
+  border: 1px solid rgba(88, 166, 255, 0.25);
+  border-radius: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 12px;
+}
+.chem-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0;
+  font-size: 12px;
+}
+.chem-pill {
+  background: rgba(245, 158, 11, 0.1);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  color: var(--amber);
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-weight: 600;
+}
+.thresh-pill {
+  background: rgba(63, 185, 80, 0.1);
+  border: 1px solid rgba(63, 185, 80, 0.3);
+  color: var(--green);
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-weight: 600;
+}
+{% endblock %}
+
+{% block content %}
+
+<!-- HERO -->
+<div class="sci-hero">
+  <div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+      <span class="badge badge-blue">Peer-Reviewed &amp; ASBC / EBC / MBAA</span>
+      <span class="badge badge-green">🤖 Collegato all'Assistente AI (RAG)</span>
+    </div>
+    <h1 style="margin:4px 0 4px 0;font-size:22px;">🔬 Database Fonti Scientifiche &amp; Risoluzione Problemi</h1>
+    <p style="margin:0;color:var(--muted);font-size:13px;">
+      Archivio tecnico-scientifico per diagnosticare difetti sensoriali, blocchi fermentativi, problemi di sala cotta e contaminazioni con riferimenti bibliografici verificati.
+    </p>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <button type="button" class="btn btn-primary btn-sm" onclick="toggleNuovaFonte()">➕ Aggiungi Fonte Scientifica</button>
+    <form method="post" action="/fonti-scientifiche/ripristina-default" style="margin:0;">
+      <button type="submit" class="btn btn-ghost btn-sm" title="Ripristina eventuali schede standard eliminate">🔄 Ripristina Standard</button>
+    </form>
+  </div>
+</div>
+
+{% if msg %}
+<div class="alert alert-green">✅ {{ msg }}</div>
+{% endif %}
+
+<!-- KPI SUMMARY -->
+<div class="grid-4" style="margin-bottom:18px;">
+  <div class="stat-box stat-amber">
+    <div class="label">Schede Scientifiche</div>
+    <div class="value">{{ totale_fonti }}</div>
+    <div class="sub">Problemi &amp; Soluzioni</div>
+  </div>
+  <div class="stat-box stat-blue">
+    <div class="label">Fonti Peer-Reviewed</div>
+    <div class="value">{{ n_peer_reviewed }}</div>
+    <div class="sub">JASBC · JIB · MBAA · Food Chem.</div>
+  </div>
+  <div class="stat-box stat-red">
+    <div class="label">Anomalie Critiche</div>
+    <div class="value">{{ n_critiche }}</div>
+    <div class="sub">Salva-cotta ad alta priorità</div>
+  </div>
+  <div class="stat-box stat-green">
+    <div class="label">Risultati Visualizzati</div>
+    <div class="value" id="kpi-visibili">{{ fonti|length }}</div>
+    <div class="sub">Su {{ totale_fonti }} in archivio</div>
+  </div>
+</div>
+
+<!-- FORM ESPANDIBILE: NUOVA FONTE SCIENTIFICA -->
+<div id="box-nuova-fonte" class="card" style="display:none;margin-bottom:18px;border-color:var(--amber);">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+    <h3 style="margin:0;font-size:16px;color:var(--amber);">➕ Inserisci Nuova Fonte Scientifica / Scheda Problema</h3>
+    <button type="button" class="btn btn-ghost btn-xs" onclick="toggleNuovaFonte()">✕ Chiudi</button>
+  </div>
+  <form method="post" action="/fonti-scientifiche/nuova">
+    <div class="form-grid" style="display:grid;grid-template-columns:130px 2fr 1fr 1fr;gap:10px;margin-bottom:10px;">
+      <div class="form-row">
+        <label>Codice (opz.)</label>
+        <input type="text" name="codice" placeholder="es. SCI-19">
+      </div>
+      <div class="form-row">
+        <label>Problema / Difetto *</label>
+        <input type="text" name="problema" placeholder="es. Esteri eccessivi (banana / isoamil acetato)" required>
+      </div>
+      <div class="form-row">
+        <label>Categoria</label>
+        <select name="categoria">
+          {% for k, lbl in categorie.items() %}
+          <option value="{{ k }}">{{ lbl }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-row">
+        <label>Fase</label>
+        <select name="fase">
+          {% for k, lbl in fasi.items() %}
+          <option value="{{ k }}">{{ lbl }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div class="form-grid" style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px;margin-bottom:10px;">
+      <div class="form-row">
+        <label>Gravità</label>
+        <select name="gravita">
+          <option value="critica">🔴 Critica</option>
+          <option value="alta">🟠 Alta</option>
+          <option value="media" selected>🔵 Media</option>
+          <option value="bassa">🟢 Bassa</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label>Livello Evidenza</label>
+        <select name="livello_evidenza">
+          {% for lv in livelli_evidenza %}
+          <option value="{{ lv }}">{{ lv }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-row">
+        <label>Composto Chimico / Enzima</label>
+        <input type="text" name="composto_chimico" placeholder="es. Acetato di isoamile (soglia 1.2 mg/L)">
+      </div>
+      <div class="form-row">
+        <label>Parametri &amp; Soglie Critiche</label>
+        <input type="text" name="parametri_soglia" placeholder="es. T° < 20°C | O₂ 8 ppm">
+      </div>
+    </div>
+
+    <div class="form-row" style="margin-bottom:10px;">
+      <label>Sintomi osservabili (olfatto, gusto, densità, aspetto)</label>
+      <textarea name="sintomi" rows="2" placeholder="Descrivi come si riconosce il problema in cotta o degustazione…"></textarea>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:10px;">
+      <div class="form-row">
+        <label>🔬 Cause Scientifiche</label>
+        <textarea name="cause_scientifiche" rows="3" placeholder="Meccanismo biochimico, microbiologico o termodinamico…"></textarea>
+      </div>
+      <div class="form-row">
+        <label>🚑 Soluzione Immediata (Salva-Cotta)</label>
+        <textarea name="soluzione_immediata" rows="3" placeholder="Cosa fare subito per recuperare il lotto…"></textarea>
+      </div>
+      <div class="form-row">
+        <label>🛡️ Prevenzione &amp; SOP</label>
+        <textarea name="prevenzione" rows="3" placeholder="Come evitarlo nelle cotte future…"></textarea>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:2fr 1fr 1fr 1.2fr;gap:10px;margin-bottom:10px;">
+      <div class="form-row">
+        <label>📚 Titolo Articolo / Manuale *</label>
+        <input type="text" name="fonte_titolo" placeholder="es. Ester synthesis in Saccharomyces cerevisiae..." required>
+      </div>
+      <div class="form-row">
+        <label>Autori e Anno</label>
+        <input type="text" name="fonte_autori" placeholder="es. Verstrepen et al. (2003)">
+      </div>
+      <div class="form-row">
+        <label>Rivista / Editore</label>
+        <input type="text" name="fonte_rivista" placeholder="es. JIB / JASBC / MBAA TQ">
+      </div>
+      <div class="form-row">
+        <label>Link DOI o URL Fonte</label>
+        <input type="url" name="doi_url" placeholder="https://doi.org/10.xxxx/...">
+      </div>
+    </div>
+
+    <div class="form-row" style="margin-bottom:12px;">
+      <label>Parole chiave / Tag (usate anche dall'Assistente AI)</label>
+      <input type="text" name="tags" placeholder="es. banana, esteri, lievito belga, temperatura, fermentazione">
+    </div>
+
+    <button type="submit" class="btn btn-primary">💾 Salva Fonte nel Database Scientifico</button>
+  </form>
+</div>
+
+<!-- BARRA DI RICERCA DIAGNOSTICA & FILTRI -->
+<div class="card" style="margin-bottom:16px;">
+  <form method="get" action="/fonti-scientifiche" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;">
+    <div style="flex:2;min-width:240px;">
+      <label style="display:block;margin-bottom:4px;">🩺 Diagnostica per Sintomo, Composto o Problema</label>
+      <input type="text" id="sci-live-search" name="q" value="{{ q }}"
+             oninput="filtraSchedeLive()"
+             placeholder="Cerca es. 'burro', 'bloccata', 'hop creep', 'mais', 'cerotto', 'pH', 'tannini', 'schiuma'…">
+    </div>
+    <div style="min-width:165px;">
+      <label style="display:block;margin-bottom:4px;">Fase</label>
+      <select name="fase" onchange="this.form.submit()">
+        <option value="">Tutte le fasi</option>
+        {% for k, lbl in fasi.items() %}
+        <option value="{{ k }}" {% if fase_attiva == k %}selected{% endif %}>{{ lbl }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div style="min-width:140px;">
+      <label style="display:block;margin-bottom:4px;">Gravità</label>
+      <select name="gravita" onchange="this.form.submit()">
+        <option value="">Tutte</option>
+        <option value="critica" {% if gravita_attiva == 'critica' %}selected{% endif %}>🔴 Critica</option>
+        <option value="alta" {% if gravita_attiva == 'alta' %}selected{% endif %}>🟠 Alta</option>
+        <option value="media" {% if gravita_attiva == 'media' %}selected{% endif %}>🔵 Media</option>
+        <option value="bassa" {% if gravita_attiva == 'bassa' %}selected{% endif %}>🟢 Bassa</option>
+      </select>
+    </div>
+    <div style="min-width:155px;">
+      <label style="display:block;margin-bottom:4px;">Evidenza</label>
+      <select name="evidenza" onchange="this.form.submit()">
+        <option value="">Tutte le fonti</option>
+        {% for lv in livelli_evidenza %}
+        <option value="{{ lv }}" {% if evidenza_attiva == lv %}selected{% endif %}>{{ lv }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    {% if cat_attiva %}<input type="hidden" name="categoria" value="{{ cat_attiva }}">{% endif %}
+    <div style="display:flex;gap:6px;">
+      <button type="submit" class="btn btn-primary btn-sm">🔍 Cerca</button>
+      {% if q or cat_attiva or fase_attiva or gravita_attiva or evidenza_attiva %}
+      <a href="/fonti-scientifiche" class="btn btn-ghost btn-sm">↺ Reset</a>
+      {% endif %}
+    </div>
+  </form>
+
+  <!-- Quick Symptom Chips -->
+  <div class="symptom-chips">
+    <span style="font-size:11px;color:var(--muted);align-self:center;margin-right:4px;">Sintomi frequenti:</span>
+    <a href="/fonti-scientifiche?q=burro" class="sym-chip">🧈 Odore di burro (Diacetile)</a>
+    <a href="/fonti-scientifiche?q=hop+creep" class="sym-chip">🌿 Hop Creep</a>
+    <a href="/fonti-scientifiche?q=bloccata" class="sym-chip">🛑 Fermentazione bloccata</a>
+    <a href="/fonti-scientifiche?q=efficienza" class="sym-chip">📉 Efficienza bassa</a>
+    <a href="/fonti-scientifiche?q=cartone" class="sym-chip">📦 Cartone / Ossidazione</a>
+    <a href="/fonti-scientifiche?q=mais" class="sym-chip">🌽 Mais cotto (DMS)</a>
+    <a href="/fonti-scientifiche?q=cerotto" class="sym-chip">🩹 Cerotto / Clorofenoli</a>
+    <a href="/fonti-scientifiche?q=gushing" class="sym-chip">💥 Gushing / Diastaticus</a>
+    <a href="/fonti-scientifiche?q=stuck+sparge" class="sym-chip">🌾 Letto bloccato</a>
+    <a href="/fonti-scientifiche?q=schiuma" class="sym-chip">🍺 Schiuma scarsa</a>
+  </div>
+</div>
+
+<!-- FILTRO CATEGORIE -->
+<div class="cat-bar">
+  <a href="/fonti-scientifiche{% if q %}?q={{ q }}{% endif %}" class="cat-pill {% if not cat_attiva %}active{% endif %}">
+    📚 Tutte ({{ totale_fonti }})
+  </a>
+  {% for k, lbl in categorie.items() %}
+  <a href="/fonti-scientifiche?categoria={{ k }}{% if q %}&q={{ q }}{% endif %}" class="cat-pill {% if cat_attiva == k %}active{% endif %}">
+    {{ lbl }}
+  </a>
+  {% endfor %}
+</div>
+
+<!-- LISTA SCHEDE SCIENTIFICHE -->
+<div id="sci-cards-container">
+  {% if fonti %}
+    {% for f in fonti %}
+    <div class="sci-card {{ f.gravita or 'media' }}"
+         data-search="{{ (f.codice ~ ' ' ~ f.problema ~ ' ' ~ (f.composto_chimico or '') ~ ' ' ~ (f.sintomi or '') ~ ' ' ~ (f.cause_scientifiche or '') ~ ' ' ~ (f.tags or '') ~ ' ' ~ (f.fonte_autori or '') ~ ' ' ~ (f.fonte_titolo or ''))|lower }}">
+
+      <!-- Header Scheda -->
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;">
+        <div style="flex:1;min-width:260px;">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+            <span style="font-family:monospace;background:var(--amber);color:#000;padding:2px 8px;border-radius:5px;font-size:11px;font-weight:800;">{{ f.codice }}</span>
+            <span class="badge {% if f.gravita=='critica' %}badge-red{% elif f.gravita=='alta' %}badge-amber{% elif f.gravita=='media' %}badge-blue{% else %}badge-green{% endif %}">
+              {% if f.gravita=='critica' %}🔴 Critica{% elif f.gravita=='alta' %}🟠 Alta{% elif f.gravita=='media' %}🔵 Media{% else %}🟢 Bassa{% endif %}
+            </span>
+            <span class="badge badge-gray">{{ categorie.get(f.categoria, f.categoria) }}</span>
+            <span class="badge badge-gray">{{ fasi.get(f.fase, f.fase) }}</span>
+            <span class="badge badge-blue">🎓 {{ f.livello_evidenza or 'Peer-Reviewed' }}</span>
+          </div>
+          <h2 style="margin:0;font-size:17px;color:var(--text);">{{ f.problema }}</h2>
+        </div>
+
+        <div style="display:flex;gap:6px;align-items:center;">
+          <button type="button" class="btn btn-ghost btn-xs" onclick="toggleEditFonte({{ f.id }})">✏️ Modifica</button>
+          <form method="post" action="/fonti-scientifiche/{{ f.id }}/elimina" style="margin:0;">
+            <button type="submit" class="btn btn-danger btn-xs" onclick="return confirm('Eliminare la scheda {{ f.codice }}?')">✕</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Strip Composto Chimico & Soglie -->
+      {% if f.composto_chimico or f.parametri_soglia %}
+      <div class="chem-strip">
+        {% if f.composto_chimico %}
+        <span class="chem-pill">⚛️ {{ f.composto_chimico }}</span>
+        {% endif %}
+        {% if f.parametri_soglia %}
+        <span class="thresh-pill">📏 {{ f.parametri_soglia }}</span>
+        {% endif %}
+      </div>
+      {% endif %}
+
+      <!-- Sintomi -->
+      {% if f.sintomi %}
+      <div style="background:rgba(255,255,255,0.025);border:1px solid var(--border);border-radius:8px;padding:9px 12px;font-size:13px;margin-top:8px;">
+        <strong style="color:var(--amber);">👁️ Sintomi &amp; Riconoscimento:</strong> {{ f.sintomi }}
+      </div>
+      {% endif %}
+
+      <!-- 3 Colonne: Cause / Soluzione Immediata / Prevenzione -->
+      <div class="sci-grid-3">
+        <div class="sci-box">
+          <div class="sci-box-title" style="color:var(--blue);">🔬 Meccanismo &amp; Cause Scientifiche</div>
+          <div style="color:var(--text);">{{ f.cause_scientifiche or '—' }}</div>
+        </div>
+        <div class="sci-box" style="border-color:rgba(245,158,11,0.35);">
+          <div class="sci-box-title" style="color:var(--amber);">🚑 Intervento Immediato (Salva-Cotta)</div>
+          <div style="color:var(--text);">{{ f.soluzione_immediata or '—' }}</div>
+        </div>
+        <div class="sci-box" style="border-color:rgba(63,185,80,0.35);">
+          <div class="sci-box-title" style="color:var(--green);">🛡️ Prevenzione &amp; Controllo Processo</div>
+          <div style="color:var(--text);">{{ f.prevenzione or '—' }}</div>
+        </div>
+      </div>
+
+      <!-- Citazione Bibliografica -->
+      <div class="sci-cite">
+        <div>
+          <strong style="color:var(--blue);">📚 Fonte Bibliografica:</strong>
+          <span style="color:var(--text);font-weight:600;">{{ f.fonte_autori or 'Autore N/D' }}</span> —
+          <em>"{{ f.fonte_titolo }}"</em>
+          {% if f.fonte_rivista %}<span style="color:var(--muted);">· {{ f.fonte_rivista }}</span>{% endif %}
+        </div>
+        {% if f.doi_url %}
+        <a href="{{ f.doi_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-xs" style="border-color:var(--blue);color:var(--blue);white-space:nowrap;">
+          🔗 Apri DOI / Fonte →
+        </a>
+        {% endif %}
+      </div>
+
+      <!-- Form Modifica Inline (nascosto di default) -->
+      <div id="edit-fonte-{{ f.id }}" style="display:none;margin-top:14px;padding-top:14px;border-top:1px dashed var(--amber);">
+        <form method="post" action="/fonti-scientifiche/{{ f.id }}/modifica">
+          <div style="display:grid;grid-template-columns:120px 2fr 1fr 1fr;gap:8px;margin-bottom:8px;">
+            <div><label>Codice</label><input type="text" name="codice" value="{{ f.codice }}"></div>
+            <div><label>Problema *</label><input type="text" name="problema" value="{{ f.problema }}" required></div>
+            <div>
+              <label>Categoria</label>
+              <select name="categoria">
+                {% for k, lbl in categorie.items() %}
+                <option value="{{ k }}" {% if f.categoria == k %}selected{% endif %}>{{ lbl }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div>
+              <label>Gravità</label>
+              <select name="gravita">
+                {% for g in ['critica','alta','media','bassa'] %}
+                <option value="{{ g }}" {% if f.gravita == g %}selected{% endif %}>{{ g|capitalize }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+            <div><label>Composto Chimico</label><input type="text" name="composto_chimico" value="{{ f.composto_chimico or '' }}"></div>
+            <div><label>Parametri &amp; Soglie</label><input type="text" name="parametri_soglia" value="{{ f.parametri_soglia or '' }}"></div>
+          </div>
+          <div style="margin-bottom:8px;"><label>Sintomi</label><textarea name="sintomi" rows="2">{{ f.sintomi or '' }}</textarea></div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px;">
+            <div><label>Cause Scientifiche</label><textarea name="cause_scientifiche" rows="3">{{ f.cause_scientifiche or '' }}</textarea></div>
+            <div><label>Soluzione Immediata</label><textarea name="soluzione_immediata" rows="3">{{ f.soluzione_immediata or '' }}</textarea></div>
+            <div><label>Prevenzione</label><textarea name="prevenzione" rows="3">{{ f.prevenzione or '' }}</textarea></div>
+          </div>
+          <div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:8px;margin-bottom:8px;">
+            <div><label>Titolo Fonte</label><input type="text" name="fonte_titolo" value="{{ f.fonte_titolo or '' }}"></div>
+            <div><label>Autori</label><input type="text" name="fonte_autori" value="{{ f.fonte_autori or '' }}"></div>
+            <div><label>Rivista</label><input type="text" name="fonte_rivista" value="{{ f.fonte_rivista or '' }}"></div>
+            <div><label>DOI / URL</label><input type="text" name="doi_url" value="{{ f.doi_url or '' }}"></div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button type="submit" class="btn btn-primary btn-sm">💾 Salva Modifiche</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="toggleEditFonte({{ f.id }})">Annulla</button>
+          </div>
+        </form>
+      </div>
+
+    </div>
+    {% endfor %}
+  {% else %}
+    <div class="card empty">
+      <div class="empty-icon">🔬</div>
+      <p>Nessuna fonte scientifica trovata per questi criteri di ricerca.</p>
+      <a href="/fonti-scientifiche" class="btn btn-primary btn-sm" style="margin-top:8px;">Mostra tutte le fonti</a>
+    </div>
+  {% endif %}
+</div>
+
+<script>
+function toggleNuovaFonte() {
+  const el = document.getElementById('box-nuova-fonte');
+  if (!el) return;
+  el.style.display = el.style.display === 'none' ? 'block' : 'none';
+  if (el.style.display === 'block') el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function toggleEditFonte(id) {
+  const el = document.getElementById('edit-fonte-' + id);
+  if (!el) return;
+  el.style.display = el.style.display === 'none' ? 'block' : 'none';
+}
+
+function filtraSchedeLive() {
+  const q = (document.getElementById('sci-live-search')?.value || '').trim().toLowerCase();
+  const tokens = q.split(/\s+/).filter(Boolean);
+  const cards = document.querySelectorAll('#sci-cards-container .sci-card');
+  let visible = 0;
+  cards.forEach(c => {
+    const hay = c.dataset.search || '';
+    const match = tokens.every(tk => hay.includes(tk));
+    c.style.display = match ? 'block' : 'none';
+    if (match) visible++;
+  });
+  const kpi = document.getElementById('kpi-visibili');
+  if (kpi) kpi.textContent = visible;
+}
+</script>
+
+{% endblock %}
