@@ -5,7 +5,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
-from ..db import SessionLocal
+from ..db import SessionLocal, engine
 from ..models import ProceduraOperativa
 
 router = APIRouter()
@@ -154,7 +154,11 @@ FASI_SOP = {
 
 
 def ensure_default_sops(db: Session):
-    """Popola le 8 Procedure Operative Standard se la tabella è vuota."""
+    """Crea la tabella se mancante e popola le 8 Procedure Operative Standard se vuota."""
+    try:
+        ProceduraOperativa.__table__.create(bind=engine, checkfirst=True)
+    except Exception:
+        pass
     try:
         count = db.query(ProceduraOperativa).count()
         if count == 0:

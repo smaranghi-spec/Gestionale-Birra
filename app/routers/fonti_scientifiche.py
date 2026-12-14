@@ -10,7 +10,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
-from ..db import SessionLocal
+from ..db import SessionLocal, engine
 from ..models import FonteScientifica
 
 router = APIRouter()
@@ -397,7 +397,11 @@ DEFAULT_FONTI_SCIENTIFICHE = [
 
 
 def ensure_default_fonti(db: Session):
-    """Popola le 18 fonti scientifiche di troubleshooting se la tabella è vuota."""
+    """Crea la tabella se mancante (PostgreSQL/SQLite) e popola le 18 fonti scientifiche se vuota."""
+    try:
+        FonteScientifica.__table__.create(bind=engine, checkfirst=True)
+    except Exception:
+        pass
     try:
         count = db.query(FonteScientifica).count()
         if count == 0:

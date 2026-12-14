@@ -377,8 +377,9 @@ def assegna_codici_retroattivi():
 
 
 def init_db_in_background():
-    """Esegue migrazioni e verifiche DB in thread separato per consentire il bind immediato a $PORT."""
+    """Esegue creazione tabelle mancanti, migrazioni e verifiche DB in thread separato per consentire il bind immediato a $PORT."""
     try:
+        Base.metadata.create_all(bind=engine)
         run_migrations()
         saas_tenancy.migrate()
         auto_seed_data()
@@ -401,7 +402,7 @@ EXEMPT = ("/login", "/register", "/birre", "/debug/version", "/api/iot", "/stati
           "/signup", "/termini", "/privacy", "/stripe/webhook", "/manifest.webmanifest", "/sw.js", "/offline")
 READ_ONLY_PATHS = ("/", "/ricette/html", "/ricette/libreria", "/cotte", "/stili", "/catalogo",
                    "/strumenti", "/profili-acqua", "/prezzi", "/impianto",
-                   "/tracciabilita", "/inventario", "/procedure")
+                   "/tracciabilita", "/inventario", "/procedure", "/fonti-scientifiche")
 
 WRITE_METHODS = ("POST", "PUT", "PATCH", "DELETE")
 # Scritture consentite anche per utenti non-soci (solo queste route)
