@@ -697,6 +697,37 @@
         {% endif %}
     </div>
 
+    {% if diagnostica_ricetta %}
+    <div class="card" style="border-left:5px solid {% if diagnostica_ricetta.n_critici > 0 %}#dc2626{% elif diagnostica_ricetta.n_avvisi > 0 %}#d97706{% else %}#16a34a{% endif %};">
+        <details {% if diagnostica_ricetta.n_critici > 0 %}open{% endif %}>
+            <summary style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-weight:700;font-size:15px;color:#3d2412;">
+                <span>
+                    🩺 Risolutore Problemi &amp; Audit Scientifico Ricetta — Score <strong>{{ diagnostica_ricetta.score }}/100</strong>
+                    {% if diagnostica_ricetta.n_critici %}<span style="background:#fee2e2;color:#b91c1c;padding:2px 8px;border-radius:12px;font-size:12px;margin-left:6px;">🔴 {{ diagnostica_ricetta.n_critici }} Critici</span>{% endif %}
+                    {% if diagnostica_ricetta.n_avvisi %}<span style="background:#fef3c7;color:#92400e;padding:2px 8px;border-radius:12px;font-size:12px;margin-left:4px;">🟠 {{ diagnostica_ricetta.n_avvisi }} Avvisi</span>{% endif %}
+                    {% if diagnostica_ricetta.n_spunti %}<span style="background:#dbeafe;color:#1d4ed8;padding:2px 8px;border-radius:12px;font-size:12px;margin-left:4px;">💡 {{ diagnostica_ricetta.n_spunti }} Spunti</span>{% endif %}
+                    {% if not diagnostica_ricetta.rilievi %}<span style="background:#dcfce7;color:#15803d;padding:2px 8px;border-radius:12px;font-size:12px;margin-left:6px;">✅ Ricetta bilanciata</span>{% endif %}
+                </span>
+                <a href="/diagnostica?ricetta_id={{ ricetta.id }}" style="font-size:12px;color:#2563eb;text-decoration:none;font-weight:700;">Apri Report Completo + AI →</a>
+            </summary>
+            {% if diagnostica_ricetta.rilievi %}
+            <div style="margin-top:12px;display:flex;flex-direction:column;gap:8px;">
+                {% for it in diagnostica_ricetta.rilievi %}
+                <div style="background:#faf6f0;border:1px solid #e5ddd3;border-left:4px solid {% if it.livello=='critico' %}#dc2626{% elif it.livello=='avviso' %}#d97706{% else %}#2563eb{% endif %};border-radius:8px;padding:10px 12px;font-size:13px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:4px;">
+                        <strong style="color:#2d1a0e;">{% if it.livello=='critico' %}🔴{% elif it.livello=='avviso' %}🟠{% else %}💡{% endif %} [{{ it.area }}] {{ it.titolo }}</strong>
+                        {% if it.sci_codice %}<a href="/fonti-scientifiche?q={{ it.sci_codice }}" target="_blank" style="background:#dbeafe;color:#1d4ed8;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700;text-decoration:none;">🔬 Fonte {{ it.sci_codice }} →</a>{% endif %}
+                    </div>
+                    <div style="color:#5c4d42;margin-bottom:4px;">{{ it.dettaglio }}</div>
+                    <div style="color:#166534;"><strong>✅ Miglioramento consigliato:</strong> {{ it.azione }}</div>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </details>
+    </div>
+    {% endif %}
+
     <div class="card" id="card-ingredienti">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px;">
             <h2 style="margin:0;">Ingredienti della ricetta</h2>

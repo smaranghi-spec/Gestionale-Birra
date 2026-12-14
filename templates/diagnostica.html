@@ -1,0 +1,443 @@
+{% extends "base.html" %}
+{% block title %}Risolutore Problemi & Audit Scientifico — Gestionale Birrificio{% endblock %}
+
+{% block extra_style %}
+.diag-hero {
+  background: linear-gradient(135deg, #0f172a 0%, #1c2333 100%);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px 22px;
+  margin-bottom: 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.score-ring {
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 4px solid var(--green);
+  background: rgba(63, 185, 80, 0.08);
+  flex-shrink: 0;
+}
+.score-ring.attenzione { border-color: var(--amber); background: rgba(245, 158, 11, 0.1); }
+.score-ring.critico { border-color: var(--red); background: rgba(248, 81, 73, 0.12); }
+.score-ring .num { font-size: 24px; font-weight: 900; line-height: 1; }
+.score-ring .lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; margin-top: 2px; }
+
+.diag-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 10px;
+}
+.diag-tab {
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+  transition: all .15s;
+}
+.diag-tab:hover, .diag-tab.active {
+  background: var(--amber-dim);
+  border-color: var(--amber);
+  color: var(--amber);
+}
+.diag-panel { display: none; }
+.diag-panel.active { display: block; }
+
+.entity-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px 18px;
+  margin-bottom: 14px;
+}
+.entity-card.critico { border-left: 4px solid var(--red); }
+.entity-card.attenzione { border-left: 4px solid var(--amber); }
+.entity-card.ottimo { border-left: 4px solid var(--green); }
+
+.finding-row {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 11px 14px;
+  margin-top: 9px;
+}
+.finding-row.critico { border-left: 3px solid var(--red); background: rgba(248, 81, 73, 0.05); }
+.finding-row.avviso { border-left: 3px solid var(--amber); background: rgba(245, 158, 11, 0.05); }
+.finding-row.spunto { border-left: 3px solid var(--blue); background: rgba(88, 166, 255, 0.05); }
+
+.metric-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 4px 0;
+  font-size: 12px;
+}
+.metric-chip {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  padding: 3px 9px;
+  border-radius: 6px;
+  color: var(--text);
+}
+.ai-plan-box {
+  display: none;
+  margin-top: 12px;
+  padding: 14px;
+  border-radius: 8px;
+  background: rgba(88, 166, 255, 0.07);
+  border: 1px solid rgba(88, 166, 255, 0.35);
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+{% endblock %}
+
+{% block content %}
+
+<!-- HERO HEADER -->
+<div class="diag-hero">
+  <div style="display:flex;align-items:center;gap:16px;flex:1;min-width:280px;">
+    {% set h_cls = 'ottimo' if audit.health_score >= 85 else ('attenzione' if audit.health_score >= 65 else 'critico') %}
+    <div class="score-ring {{ h_cls }}">
+      <div class="num" style="color:{% if h_cls=='ottimo' %}var(--green){% elif h_cls=='attenzione' %}var(--amber){% else %}var(--red){% endif %};">
+        {{ audit.health_score }}
+      </div>
+      <div class="lbl">Salute /100</div>
+    </div>
+    <div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
+        <span class="badge badge-blue">🩺 Motore Diagnostico Scientifico</span>
+        <span class="badge badge-green">🔬 Collegato a 18 Fonti Peer-Reviewed</span>
+      </div>
+      <h1 style="margin:2px 0 4px 0;font-size:22px;">Risolutore Problemi &amp; Spunti di Miglioramento</h1>
+      <p style="margin:0;color:var(--muted);font-size:13px;">
+        Analisi automatica di <strong>{{ audit.n_cotte }} cotte effettuate</strong> e <strong>{{ audit.n_ricette }} ricette</strong>: rileva derive di efficienza, blocchi fermentativi, rischi off-flavor, hop creep, fuori-stile BJCP e propone correzioni basate su letteratura scientifica.
+      </p>
+    </div>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <a href="/fonti-scientifiche" class="btn btn-ghost btn-sm" style="border-color:var(--blue);color:var(--blue);">🔬 Apri Database Fonti →</a>
+    <a href="/impianto" class="btn btn-ghost btn-sm">⚙️ Calibra Impianto</a>
+  </div>
+</div>
+
+<!-- KPI BAR -->
+<div class="grid-4" style="margin-bottom:18px;">
+  <div class="stat-box stat-red">
+    <div class="label">🔴 Problemi Critici</div>
+    <div class="value">{{ audit.tot_critici }}</div>
+    <div class="sub">Richiedono intervento prioritario</div>
+  </div>
+  <div class="stat-box stat-amber">
+    <div class="label">🟠 Avvisi &amp; Anomalie</div>
+    <div class="value">{{ audit.tot_avvisi }}</div>
+    <div class="sub">Rischi sensoriali o fuori-target</div>
+  </div>
+  <div class="stat-box stat-blue">
+    <div class="label">💡 Spunti Miglioramento</div>
+    <div class="value">{{ audit.tot_spunti }}</div>
+    <div class="sub">Ottimizzazioni processo &amp; stile</div>
+  </div>
+  <div class="stat-box stat-green">
+    <div class="label">⚡ Efficienza Media Reale</div>
+    <div class="value">{% if audit.media_eff_reale %}{{ audit.media_eff_reale }}%{% else %}—{% endif %}</div>
+    <div class="sub">{% if audit.media_eff_target %}Target medio ricette: {{ audit.media_eff_target }}%{% else %}Registra OG &amp; Litri nelle cotte{% endif %}</div>
+  </div>
+</div>
+
+<!-- SELETTORE ANALISI MIRATA -->
+<div class="card" style="margin-bottom:16px;padding:14px 16px;">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+    <form method="get" action="/diagnostica" style="display:flex;gap:8px;align-items:flex-end;">
+      <div style="flex:1;">
+        <label style="display:block;margin-bottom:4px;">🍺 Analizza una Cotta specifica</label>
+        <select name="cotta_id" onchange="if(this.value) this.form.submit()">
+          <option value="">— Scegli una cotta da analizzare —</option>
+          {% for c in audit.report_cotte %}
+          <option value="{{ c.id }}" {% if selected_cotta_id == c.id %}selected{% endif %}>
+            [{{ c.score }}/100] {{ c.codice }} · {{ c.nome }} ({{ c.n_critici }} critici, {{ c.n_avvisi }} avvisi)
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+    </form>
+    <form method="get" action="/diagnostica" style="display:flex;gap:8px;align-items:flex-end;">
+      <div style="flex:1;">
+        <label style="display:block;margin-bottom:4px;">🧪 Analizza una Ricetta specifica</label>
+        <select name="ricetta_id" onchange="if(this.value) this.form.submit()">
+          <option value="">— Scegli una ricetta da analizzare —</option>
+          {% for r in audit.report_ricette %}
+          <option value="{{ r.id }}" {% if selected_ricetta_id == r.id %}selected{% endif %}>
+            [{{ r.score }}/100] {{ r.codice }} · {{ r.nome }} ({{ r.n_critici }} critici, {{ r.n_avvisi }} avvisi)
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MACRO PER RENDERIZZARE UNA SCHEDA DIAGNOSTICA (COTTA O RICETTA) -->
+{% macro render_entity_card(rep, show_full=true) %}
+<div class="entity-card {{ rep.stato_salute }}">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;">
+    <div>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
+        <span style="font-family:monospace;background:var(--amber);color:#000;padding:2px 7px;border-radius:5px;font-size:11px;font-weight:800;">{{ rep.codice }}</span>
+        <span class="badge {% if rep.stato_salute=='ottimo' %}badge-green{% elif rep.stato_salute=='attenzione' %}badge-amber{% else %}badge-red{% endif %}">
+          Score {{ rep.score }}/100
+        </span>
+        {% if rep.n_critici %}<span class="badge badge-red">🔴 {{ rep.n_critici }} Critici</span>{% endif %}
+        {% if rep.n_avvisi %}<span class="badge badge-amber">🟠 {{ rep.n_avvisi }} Avvisi</span>{% endif %}
+        {% if rep.n_spunti %}<span class="badge badge-blue">💡 {{ rep.n_spunti }} Spunti</span>{% endif %}
+        {% if rep.tipo == 'cotta' %}
+          <span class="badge badge-gray">Fase: {{ rep.stato }}</span>
+        {% else %}
+          <span class="badge badge-gray">{{ rep.stile }}</span>
+        {% endif %}
+      </div>
+      <h3 style="margin:2px 0;font-size:17px;">
+        {% if rep.tipo == 'cotta' %}🍺{% else %}🧪{% endif %} {{ rep.nome }}
+      </h3>
+      {% if rep.tipo == 'cotta' %}
+      <div style="font-size:12px;color:var(--muted);">Ricetta: {{ rep.ricetta_nome }} · Brew Day: {{ rep.data_brew }}</div>
+      {% endif %}
+    </div>
+
+    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+      <button type="button" class="btn btn-primary btn-xs"
+              onclick="chiediPianoAI('{{ rep.tipo }}', {{ rep.id }}, '{{ rep.nome|replace("'", "\\'") }}', this)">
+        🤖 Piano Correttivo AI
+      </button>
+      {% if rep.tipo == 'cotta' %}
+      <a href="/cotte/{{ rep.id }}" class="btn btn-ghost btn-xs">Apri Cotta →</a>
+      {% else %}
+      <a href="/ricette/{{ rep.id }}" class="btn btn-ghost btn-xs">Apri Ricetta →</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Metriche chiave -->
+  <div class="metric-strip">
+    {% if rep.tipo == 'cotta' %}
+      {% if rep.metriche.og_reale %}<span class="metric-chip">OG: <strong>{{ rep.metriche.og_reale }}</strong>{% if rep.metriche.og_target %} (tgt {{ rep.metriche.og_target }}){% endif %}</span>{% endif %}
+      {% if rep.metriche.fg_reale %}<span class="metric-chip">FG: <strong>{{ rep.metriche.fg_reale }}</strong>{% if rep.metriche.fg_target %} (tgt {{ rep.metriche.fg_target }}){% endif %}</span>{% endif %}
+      {% if rep.metriche.attenuazione %}<span class="metric-chip">Attenuazione: <strong>{{ rep.metriche.attenuazione }}%</strong></span>{% endif %}
+      {% if rep.metriche.efficienza_reale %}<span class="metric-chip">Efficienza: <strong>{{ rep.metriche.efficienza_reale }}%</strong> (tgt {{ rep.metriche.efficienza_target }}%)</span>{% endif %}
+      {% if rep.metriche.ph_mash %}<span class="metric-chip">pH Mash: <strong>{{ rep.metriche.ph_mash }}</strong></span>{% endif %}
+      {% if rep.metriche.temp_ferm %}<span class="metric-chip">T° Ferm: <strong>{{ rep.metriche.temp_ferm }}°C</strong></span>{% endif %}
+    {% else %}
+      {% if rep.metriche.og %}<span class="metric-chip">OG: <strong>{{ rep.metriche.og }}</strong></span>{% endif %}
+      {% if rep.metriche.fg %}<span class="metric-chip">FG: <strong>{{ rep.metriche.fg }}</strong></span>{% endif %}
+      <span class="metric-chip">ABV: <strong>{{ rep.metriche.abv }}%</strong></span>
+      <span class="metric-chip">IBU: <strong>{{ rep.metriche.ibu }}</strong> (BU/GU {{ rep.metriche.bu_gu }})</span>
+      <span class="metric-chip">EBC: <strong>{{ rep.metriche.ebc }}</strong></span>
+      {% if rep.metriche.dry_hop_g_l %}<span class="metric-chip">Dry Hop: <strong>{{ rep.metriche.dry_hop_g_l }} g/L</strong></span>{% endif %}
+      {% if rep.metriche.ph_stimato %}<span class="metric-chip">pH Mash stimato: <strong>{{ rep.metriche.ph_stimato }}</strong></span>{% endif %}
+    {% endif %}
+  </div>
+
+  <!-- Lista anomalie e spunti -->
+  {% if rep.rilievi %}
+    {% for it in rep.rilievi %}
+    <div class="finding-row {{ it.livello }}">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:6px;margin-bottom:4px;">
+        <div style="font-weight:700;font-size:13px;color:var(--text);">
+          {% if it.livello == 'critico' %}🔴{% elif it.livello == 'avviso' %}🟠{% else %}💡{% endif %}
+          <span class="badge badge-gray" style="margin-right:4px;">{{ it.area }}</span>
+          {{ it.titolo }}
+        </div>
+        {% if it.sci_codice %}
+        <a href="/fonti-scientifiche?q={{ it.sci_codice }}" target="_blank" class="badge badge-blue" style="text-decoration:none;">
+          🔬 Fonte {{ it.sci_codice }}{% if it.fonte and it.fonte.fonte_autori %} · {{ it.fonte.fonte_autori }}{% endif %} →
+        </a>
+        {% endif %}
+      </div>
+      <div style="font-size:12.5px;color:var(--muted);margin-bottom:5px;">{{ it.dettaglio }}</div>
+      <div style="font-size:12.5px;color:var(--text);">
+        <strong style="color:var(--green);">✅ Soluzione / Miglioramento:</strong> {{ it.azione }}
+      </div>
+    </div>
+    {% endfor %}
+  {% else %}
+    <div style="margin-top:10px;padding:10px 14px;border-radius:8px;background:rgba(63,185,80,0.08);border:1px solid rgba(63,185,80,0.3);font-size:13px;color:var(--green);font-weight:600;">
+      ✅ Nessuna criticità rilevata! Parametri tecnici e bilanciamento completamente in norma.
+    </div>
+  {% endif %}
+
+  <!-- Pannello risposta AI on-demand -->
+  <div id="ai-plan-{{ rep.tipo }}-{{ rep.id }}" class="ai-plan-box"></div>
+</div>
+{% endmacro %}
+
+<!-- TABS NAVIGAZIONE -->
+<div class="diag-tabs">
+  {% if focus_item %}
+  <button type="button" class="diag-tab {% if tab_attiva == 'focus' %}active{% endif %}" onclick="showDiagTab('focus', this)">
+    🎯 Analisi Mirata: {{ focus_item.nome }}
+  </button>
+  {% endif %}
+  <button type="button" class="diag-tab {% if tab_attiva == 'overview' %}active{% endif %}" onclick="showDiagTab('overview', this)">
+    📊 Panoramica &amp; Trend Birrificio
+  </button>
+  <button type="button" class="diag-tab {% if tab_attiva == 'cotte' %}active{% endif %}" onclick="showDiagTab('cotte', this)">
+    🍺 Audit Cotte Effettuate ({{ audit.n_cotte }})
+  </button>
+  <button type="button" class="diag-tab {% if tab_attiva == 'ricette' %}active{% endif %}" onclick="showDiagTab('ricette', this)">
+    🧪 Audit Ricette ({{ audit.n_ricette }})
+  </button>
+</div>
+
+<!-- TAB: FOCUS SINGOLO -->
+{% if focus_item %}
+<div id="dpanel-focus" class="diag-panel {% if tab_attiva == 'focus' %}active{% endif %}">
+  <div style="margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;">
+    <span style="font-size:13px;color:var(--muted);">Report diagnostico dettagliato sul singolo elemento selezionato</span>
+    <a href="/diagnostica" class="btn btn-ghost btn-xs">← Torna alla panoramica completa</a>
+  </div>
+  {{ render_entity_card(focus_item, true) }}
+</div>
+{% endif %}
+
+<!-- TAB: PANORAMICA & TREND BIRRIFICIO -->
+<div id="dpanel-overview" class="diag-panel {% if tab_attiva == 'overview' %}active{% endif %}">
+
+  <!-- Spunti Trasversali di Birrificio -->
+  {% if audit.spunti_birrificio %}
+  <div class="card" style="margin-bottom:16px;border-color:var(--amber);">
+    <h3 style="margin:0 0 10px 0;font-size:15px;color:var(--amber);">📈 Spunti di Miglioramento Trasversali (Impianto &amp; Trend Ricorrenti)</h3>
+    {% for it in audit.spunti_birrificio %}
+    <div class="finding-row {{ it.livello }}">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:4px;">
+        <strong style="font-size:13px;">{% if it.livello=='avviso' %}🟠{% else %}💡{% endif %} [{{ it.area }}] {{ it.titolo }}</strong>
+        {% if it.sci_codice %}
+        <a href="/fonti-scientifiche?q={{ it.sci_codice }}" target="_blank" class="badge badge-blue" style="text-decoration:none;">🔬 Fonte {{ it.sci_codice }} →</a>
+        {% endif %}
+      </div>
+      <div style="font-size:12.5px;color:var(--muted);margin-bottom:4px;">{{ it.dettaglio }}</div>
+      <div style="font-size:12.5px;"><strong style="color:var(--green);">✅ Azione consigliata:</strong> {{ it.azione }}</div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- Priorità Cotte -->
+  <h3 style="font-size:15px;margin:0 0 10px 0;color:var(--text);">🍺 Cotte con Problemi o Margini di Miglioramento</h3>
+  {% if audit.report_cotte %}
+    {% for c in audit.report_cotte[:5] %}
+      {{ render_entity_card(c) }}
+    {% endfor %}
+    {% if audit.report_cotte|length > 5 %}
+      <div style="text-align:center;margin-bottom:18px;">
+        <button type="button" class="btn btn-ghost btn-sm" onclick="showDiagTab('cotte', document.querySelectorAll('.diag-tab')[{{ 2 if focus_item else 1 }}])">
+          Vedi tutte le {{ audit.n_cotte }} cotte analizzate →
+        </button>
+      </div>
+    {% endif %}
+  {% else %}
+    <div class="card empty" style="padding:24px;margin-bottom:16px;"><p>Nessuna cotta registrata finora.</p></div>
+  {% endif %}
+
+  <!-- Priorità Ricette -->
+  <h3 style="font-size:15px;margin:18px 0 10px 0;color:var(--text);">🧪 Ricette con Rischi Tecnici o Spunti di Ottimizzazione</h3>
+  {% if audit.report_ricette %}
+    {% for r in audit.report_ricette[:5] %}
+      {{ render_entity_card(r) }}
+    {% endfor %}
+    {% if audit.report_ricette|length > 5 %}
+      <div style="text-align:center;">
+        <button type="button" class="btn btn-ghost btn-sm" onclick="showDiagTab('ricette', document.querySelectorAll('.diag-tab')[{{ 3 if focus_item else 2 }}])">
+          Vedi tutte le {{ audit.n_ricette }} ricette analizzate →
+        </button>
+      </div>
+    {% endif %}
+  {% else %}
+    <div class="card empty" style="padding:24px;"><p>Nessuna ricetta presente.</p></div>
+  {% endif %}
+</div>
+
+<!-- TAB: TUTTE LE COTTE -->
+<div id="dpanel-cotte" class="diag-panel {% if tab_attiva == 'cotte' %}active{% endif %}">
+  {% if audit.report_cotte %}
+    {% for c in audit.report_cotte %}
+      {{ render_entity_card(c) }}
+    {% endfor %}
+  {% else %}
+    <div class="card empty"><div class="empty-icon">🍺</div><p>Nessuna cotta trovata da analizzare.</p></div>
+  {% endif %}
+</div>
+
+<!-- TAB: TUTTE LE RICETTE -->
+<div id="dpanel-ricette" class="diag-panel {% if tab_attiva == 'ricette' %}active{% endif %}">
+  {% if audit.report_ricette %}
+    {% for r in audit.report_ricette %}
+      {{ render_entity_card(r) }}
+    {% endfor %}
+  {% else %}
+    <div class="card empty"><div class="empty-icon">🧪</div><p>Nessuna ricetta trovata da analizzare.</p></div>
+  {% endif %}
+</div>
+
+<script>
+function showDiagTab(id, btn) {
+  document.querySelectorAll('.diag-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.diag-tab').forEach(b => b.classList.remove('active'));
+  const target = document.getElementById('dpanel-' + id);
+  if (target) target.classList.add('active');
+  if (btn) btn.classList.add('active');
+}
+
+async function chiediPianoAI(tipo, id, nome, btn) {
+  const box = document.getElementById(`ai-plan-${tipo}-${id}`);
+  if (!box) return;
+  box.style.display = 'block';
+  box.textContent = '🔬 Analisi scientifica e generazione piano correttivo in corso...';
+  btn.disabled = true;
+
+  try {
+    // 1. Recupera report dettagliato JSON
+    const resRep = await fetch(`/api/diagnostica/${tipo}/${id}`);
+    const rep = await resRep.json();
+
+    const anomalie = (rep.rilievi || []).map(it =>
+      `- [${it.livello.toUpperCase()} / ${it.area}] ${it.titolo}: ${it.dettaglio} (Fonte: ${it.sci_codice || 'N/D'})`
+    ).join('\n');
+
+    const domanda = anomalie
+      ? `Analizza questa ${tipo} "${nome}" e crea un piano correttivo operativo passo-passo (3-5 azioni concrete ordinate per priorità) basato sulle fonti scientifiche per risolvere i seguenti problemi:\n${anomalie}`
+      : `La ${tipo} "${nome}" ha ottenuto score ${rep.score}/100 senza anomalie critiche. Suggerisci 3 spunti avanzati di ottimizzazione qualitativa (acqua, fermentazione, stabilità aromatica).`;
+
+    const contesto = `Tipo: ${tipo} | Nome: ${nome} | Score: ${rep.score}/100 | Metriche: ${JSON.stringify(rep.metriche)}`;
+
+    const resAi = await fetch('/api/ai/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ domanda, contesto, storico: [] })
+    });
+    const aiData = await resAi.json();
+    box.textContent = aiData.risposta || aiData.errore || 'Nessuna risposta disponibile.';
+  } catch (e) {
+    box.textContent = '❌ Errore durante la generazione del piano correttivo: ' + e.message;
+  } finally {
+    btn.disabled = false;
+  }
+}
+</script>
+
+{% endblock %}

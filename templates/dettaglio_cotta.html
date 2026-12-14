@@ -134,12 +134,42 @@
 </div>
 
 <!-- Info data -->
-<div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:18px;font-size:12px;color:var(--muted);">
+<div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px;font-size:12px;color:var(--muted);">
   {% if cotta.data_brew %}📅 Brew day: <strong style="color:var(--text)">{{ cotta.data_brew }}</strong>{% endif %}
   {% if cotta.data_inoculo %} · 🧫 Inoculo: <strong style="color:var(--text)">{{ cotta.data_inoculo }}</strong>{% endif %}
   {% if cotta.data_imbottigliamento %} · 🍾 Imbottigliamento: <strong style="color:var(--text)">{{ cotta.data_imbottigliamento }}</strong>{% endif %}
   {% if cotta.ricetta %} · 🧪 <a href="/ricette/{{ cotta.ricetta.id }}">{{ cotta.ricetta.nome }}</a> ({{ tot_grani_kg }} kg grani · Mash {{ litri_mash }}L + Sparge {{ litri_sparge }}L){% endif %}
 </div>
+
+{% if diagnostica_cotta %}
+<!-- Risolutore Problemi Live integrato nella Cotta -->
+<details {% if diagnostica_cotta.n_critici > 0 %}open{% endif %} style="margin-bottom:16px;background:var(--card);border:1px solid {% if diagnostica_cotta.n_critici > 0 %}var(--red){% elif diagnostica_cotta.n_avvisi > 0 %}var(--amber){% else %}var(--green){% endif %};border-radius:10px;padding:12px 16px;">
+  <summary style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-weight:700;font-size:13px;">
+    <span>
+      🩺 Risolutore Problemi &amp; Diagnostica Cotta — Score <strong>{{ diagnostica_cotta.score }}/100</strong>
+      {% if diagnostica_cotta.n_critici %}<span class="badge badge-red" style="margin-left:6px;">🔴 {{ diagnostica_cotta.n_critici }} Critici</span>{% endif %}
+      {% if diagnostica_cotta.n_avvisi %}<span class="badge badge-amber" style="margin-left:4px;">🟠 {{ diagnostica_cotta.n_avvisi }} Avvisi</span>{% endif %}
+      {% if diagnostica_cotta.n_spunti %}<span class="badge badge-blue" style="margin-left:4px;">💡 {{ diagnostica_cotta.n_spunti }} Spunti</span>{% endif %}
+      {% if not diagnostica_cotta.rilievi %}<span class="badge badge-green" style="margin-left:6px;">✅ Tutto in norma</span>{% endif %}
+    </span>
+    <a href="/diagnostica?cotta_id={{ cotta.id }}" style="font-size:11px;color:var(--blue);text-decoration:none;font-weight:700;">Apri Report Completo + AI →</a>
+  </summary>
+  {% if diagnostica_cotta.rilievi %}
+  <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px;">
+    {% for it in diagnostica_cotta.rilievi %}
+    <div style="background:var(--panel);border:1px solid var(--border);border-left:3px solid {% if it.livello=='critico' %}var(--red){% elif it.livello=='avviso' %}var(--amber){% else %}var(--blue){% endif %};border-radius:6px;padding:9px 12px;font-size:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:3px;">
+        <strong>{% if it.livello=='critico' %}🔴{% elif it.livello=='avviso' %}🟠{% else %}💡{% endif %} [{{ it.area }}] {{ it.titolo }}</strong>
+        {% if it.sci_codice %}<a href="/fonti-scientifiche?q={{ it.sci_codice }}" target="_blank" class="badge badge-blue" style="text-decoration:none;">🔬 {{ it.sci_codice }} →</a>{% endif %}
+      </div>
+      <div style="color:var(--muted);margin-bottom:3px;">{{ it.dettaglio }}</div>
+      <div><strong style="color:var(--green);">✅ Azione:</strong> {{ it.azione }}</div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</details>
+{% endif %}
 
 <!-- Sezione tabs -->
 <div class="section-tabs">

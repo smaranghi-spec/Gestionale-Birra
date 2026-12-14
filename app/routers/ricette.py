@@ -505,12 +505,21 @@ def dettaglio_ricetta(ricetta_id: int, request: Request, db: Session = Depends(g
 
     fattibilita = _calcola_fattibilita_ricetta(ingredienti, inventario_items)
 
+    diagnostica_ricetta = None
+    try:
+        from ..diagnostica import analizza_ricetta, _carica_fonti_map
+        diagnostica_ricetta = analizza_ricetta(ricetta, _carica_fonti_map(db))
+    except Exception:
+        diagnostica_ricetta = None
+
     return templates.TemplateResponse(
         request,
         "dettaglio_ricetta.html",
         {
             "request": request,
+            "session": request.session,
             "ricetta": ricetta,
+            "diagnostica_ricetta": diagnostica_ricetta,
             "ingredienti": ingredienti,
             "stili": stili,
             "stats": stats,

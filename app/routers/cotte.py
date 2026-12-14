@@ -278,11 +278,19 @@ def dettaglio_cotta(cotta_id: int, request: Request, db: Session = Depends(get_d
     except Exception:
         checklist_state = {}
 
+    diagnostica_cotta = None
+    try:
+        from ..diagnostica import analizza_cotta, _carica_fonti_map
+        diagnostica_cotta = analizza_cotta(cotta, _carica_fonti_map(db))
+    except Exception:
+        diagnostica_cotta = None
+
     return templates.TemplateResponse(
         request,
         "dettaglio_cotta.html",
         {
             "cotta": cotta,
+            "diagnostica_cotta": diagnostica_cotta,
             "log": list(reversed(cotta.log)),
             "prossimo_stato": prossimo,
             "prossimo_label": FASI_LABEL.get(prossimo, "") if prossimo else "",

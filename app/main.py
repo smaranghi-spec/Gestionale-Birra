@@ -17,7 +17,7 @@ from .routers import attrezzature, calendario, pulizie, inventario, birre_pub
 from .routers import prezzi, fattura, brewmonk, soci
 from .routers import impianto, profili_acqua, costo_ricetta, tracciabilita
 from .routers import strumenti, lista_acquisti, ai_assistant, aggiunte_cotta, importa_foto
-from .routers import prodotti_finiti, costi_fissi, export_db, api_inventario, api_notifiche, dashboard, iot, procedure, fonti_scientifiche
+from .routers import prodotti_finiti, costi_fissi, export_db, api_inventario, api_notifiche, dashboard, iot, procedure, fonti_scientifiche, diagnostica
 
 # ── MODULO SaaS (multi-tenancy additiva in-memory) ──────────────────────────
 from .saas import tenancy as saas_tenancy
@@ -402,7 +402,7 @@ EXEMPT = ("/login", "/register", "/birre", "/debug/version", "/api/iot", "/stati
           "/signup", "/termini", "/privacy", "/stripe/webhook", "/manifest.webmanifest", "/sw.js", "/offline")
 READ_ONLY_PATHS = ("/", "/ricette/html", "/ricette/libreria", "/cotte", "/stili", "/catalogo",
                    "/strumenti", "/profili-acqua", "/prezzi", "/impianto",
-                   "/tracciabilita", "/inventario", "/procedure", "/fonti-scientifiche")
+                   "/tracciabilita", "/inventario", "/procedure", "/fonti-scientifiche", "/diagnostica")
 
 WRITE_METHODS = ("POST", "PUT", "PATCH", "DELETE")
 # Scritture consentite anche per utenti non-soci (solo queste route)
@@ -583,6 +583,7 @@ app.include_router(dashboard.router)
 app.include_router(iot.router)
 app.include_router(procedure.router)
 app.include_router(fonti_scientifiche.router)
+app.include_router(diagnostica.router)
 app.include_router(saas_router.router)
 
 from .saas import configuratore_router
