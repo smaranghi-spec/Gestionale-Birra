@@ -94,7 +94,7 @@ select.form-mini { background:#0a0f1a; border:1px solid var(--border); border-ra
         <div><label style="font-size:.7rem;color:var(--muted);display:block">€/u</label><input class="form-mini" style="border:1px solid var(--border);border-radius:4px;padding:.3rem .5rem;width:100%;background:#0a0f1a;color:var(--text)" name="prezzo_unitario" type="number" step="0.001" value="{{ r.prezzo_unitario or '' }}" placeholder="0.000"></div>
         <div style="display:flex;gap:.4rem">
           <button type="submit" class="btn-amber" style="padding:.3rem .8rem;font-size:.78rem">✓ Salva</button>
-          <a href="/acquisti/{{ ordine.id }}/elimina-riga/{{ r.id }}" onclick="return confirm('Rimuovere?')" style="background:transparent;border:1px solid #f87171;color:#f87171;border-radius:5px;padding:.3rem .7rem;font-size:.75rem;text-decoration:none;cursor:pointer">✕</a>
+          <button type="submit" formaction="/acquisti/{{ ordine.id }}/elimina-riga/{{ r.id }}" formmethod="post" onclick="return confirm('Rimuovere?')" style="background:transparent;border:1px solid #f87171;color:#f87171;border-radius:5px;padding:.3rem .7rem;font-size:.75rem;cursor:pointer">✕</button>
         </div>
       </form>
     </div>

@@ -965,6 +965,7 @@ def form_modifica_ricetta(
         "modifica_ricetta.html",
         {
             "request": request,
+            "session": request.session,
             "ricetta": ricetta,
             "stili": stili,
             "stile_corrente": stile_corrente,
@@ -1030,7 +1031,7 @@ def salva_modifica_ricetta(
     )
 
 
-@router.get("/ricette/{ricetta_id}/elimina")
+@router.post("/ricette/{ricetta_id}/elimina")
 def elimina_ricetta(ricetta_id: int, db: Session = Depends(get_db)):
     ricetta = db.query(Ricetta).filter(Ricetta.id == ricetta_id).first()
     if ricetta:

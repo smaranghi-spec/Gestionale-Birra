@@ -314,8 +314,10 @@
             <div class="btn-row" style="margin-top: 24px;">
                 <button type="submit" class="btn">Salva modifiche</button>
                 <a href="/ricette/{{ ricetta.id }}" class="btn-secondary">Annulla</a>
-                <button type="button" class="btn-danger"
-                    onclick="if(confirm('Eliminare definitivamente questa ricetta?')) window.location='/ricette/{{ ricetta.id }}/elimina'">
+                <button type="submit" class="btn-danger"
+                    formaction="/ricette/{{ ricetta.id }}/elimina"
+                    formmethod="post"
+                    onclick="return confirm('Eliminare definitivamente questa ricetta?')">
                     Elimina ricetta
                 </button>
             </div>
