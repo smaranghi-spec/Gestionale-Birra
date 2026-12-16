@@ -584,8 +584,11 @@
         <!-- Pannello Interattivo Ricalcolo Istantaneo Strike & Mash -->
         <div style="background:#faf6f0;border:1px solid #e2d9cf;border-radius:10px;padding:14px 16px;">
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-                <span style="font-size:13px;font-weight:800;color:#5a381e;">🎛️ Calcolatore Interattivo Mash &amp; Strike Water (Simulazione Live)</span>
-                <span style="font-size:11px;color:#78716c;">Formula Termodinamica Palmer: <code>T_strike = T_target + (0.41 / R) × (T_target - T_grani)</code></span>
+                <span style="font-size:13px;font-weight:800;color:#5a381e;">🎛️ Calcolatore Interattivo Mash, Volumi Acqua &amp; pH Live</span>
+                <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#1d4ed8;cursor:pointer;background:#eff6ff;padding:4px 10px;border-radius:99px;border:1px solid #bfdbfe;margin:0;">
+                    <input type="checkbox" id="sim-biab-full" onchange="ricalcolaAcquaLive()" style="width:auto;min-height:auto;">
+                    🔥 Full-Volume BIAB (No Sparge — tutta l'acqua nel Mash)
+                </label>
             </div>
             <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(190px, 1fr));gap:14px;align-items:end;">
                 <div>
@@ -593,7 +596,7 @@
                         <span>Rapporto Mash (L/kg):</span>
                         <strong id="sim-ratio-lbl" style="color:#1d4ed8;">{{ profilo_impianto_corrente.rapporto_mash_l_kg if profilo_impianto_corrente else 3.0 }} L/kg</strong>
                     </label>
-                    <input type="range" id="sim-mash-ratio" min="2.0" max="4.5" step="0.1" value="{{ profilo_impianto_corrente.rapporto_mash_l_kg if profilo_impianto_corrente else 3.0 }}" oninput="ricalcolaAcquaLive()" style="width:100%;accent-color:#2563eb;cursor:pointer;">
+                    <input type="range" id="sim-mash-ratio" min="2.0" max="6.0" step="0.1" value="{{ profilo_impianto_corrente.rapporto_mash_l_kg if profilo_impianto_corrente else 3.0 }}" oninput="ricalcolaAcquaLive()" style="width:100%;accent-color:#2563eb;cursor:pointer;">
                 </div>
                 <div>
                     <label style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:#44403c;margin-bottom:4px;">
@@ -3094,18 +3097,21 @@
             const lblCardTarget = document.getElementById("lbl-target-mash-temp");
             if (lblCardTarget) lblCardTarget.textContent = targetTemp.toFixed(1);
 
+            const biabFull = Boolean((document.getElementById("sim-biab-full") || {}).checked);
             const preboilVol = volTarget + boilOff + trubLoss;
             const assorb = gristKg * absorpRate;
             const totWater = preboilVol + assorb + deadspace;
-            const mashWater = gristKg > 0 ? (gristKg * ratio) + deadspace : 0;
-            const spargeWater = Math.max(0, totWater - mashWater);
+            const mashWater = biabFull ? totWater : (gristKg > 0 ? Math.min(totWater, (gristKg * ratio) + deadspace) : 0);
+            const spargeWater = biabFull ? 0 : Math.max(0, totWater - mashWater);
+            const effRatio = gristKg > 0 ? (mashWater / gristKg) : ratio;
 
             // Equazione Termodinamica Palmer per Strike Water Temp
             const strikeTemp = mashWater > 0
-                ? targetTemp + (0.41 / ratio) * (targetTemp - grainTemp)
+                ? targetTemp + (0.41 / Math.max(1.5, effRatio)) * (targetTemp - grainTemp)
                 : targetTemp;
 
             const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+            if (biabFull && lblRatio) lblRatio.textContent = effRatio.toFixed(1) + " L/kg (BIAB)";
             setTxt("vol-acqua-tot", totWater.toFixed(1) + " L");
             setTxt("vol-acqua-mash", mashWater.toFixed(1) + " L");
             setTxt("vol-acqua-sparge", spargeWater.toFixed(1) + " L");
@@ -3115,6 +3121,11 @@
             setTxt("sim-strike-out", strikeTemp.toFixed(1) + "°C");
             setTxt("sim-target-out", targetTemp.toFixed(1) + "°C");
             setTxt("sim-postboil-hot", ((volTarget + trubLoss) * 1.04).toFixed(1) + " L");
+
+            // Collega in tempo reale i volumi acqua Mash/Sparge al calcolo pH Mash e Acido Lattico in Polvere!
+            if (typeof ricalcolaPhDaVolumi === "function") {
+                ricalcolaPhDaVolumi(mashWater, spargeWater, gristKg, volTarget);
+            }
         }
 
         // ── PUNTO 4: DRAG & DROP E RIORDINAMENTO FASI DI LUPPOLATURA ─────────────
@@ -3269,12 +3280,78 @@
     <script>
         window._lastPhMash = {
             ph_stimato: {{ stats.ph_mash.ph_stimato or 5.4 }},
+            ph_base_malti: {{ stats.ph_mash.ph_base_malti or 5.7 }},
+            ra_meq_l: {{ stats.ph_mash.ra_meq_l or 0.0 }},
+            delta_acidi_ing: {{ stats.ph_mash.delta_acidi_ing or 0.0 }},
+            lattico_in_ricetta_g: {{ stats.ph_mash.lattico_in_ricetta_g or 0.0 }},
             grist_kg: {{ stats.ph_mash.grist_kg or stats.volumi.peso_grani_kg or 5.0 }},
             hco3_ppm: {{ stats.ph_mash.hco3_ppm or 120.0 }}
         };
         window._lastAcidi = {
             meq_sparge: {{ stats.acidi.meq_sparge or 0.0 }}
         };
+
+        function ricalcolaPhDaVolumi(mashWaterL, spargeWaterL, gristKg, volBatchL) {
+            const pm = window._lastPhMash || {};
+            const mGrist = Math.max(0.5, Number(gristKg || pm.grist_kg || 5.0));
+            const vBatch = Math.max(1.0, Number(volBatchL || {{ ricetta.volume_target_litri or 20 }}));
+            const phMalti = Number(pm.ph_base_malti || 5.7);
+            const raMeqL = Number(pm.ra_meq_l || 0);
+            const deltaIng = Number(pm.delta_acidi_ing || 0);
+            const hco3 = Number(pm.hco3_ppm ?? 120.0);
+            const latticoGiaG = Number(pm.lattico_in_ricetta_g || 0);
+
+            // Modello buffer Troester/Kolbach: ΔpH_acqua = (RA_mEq/L * V_mash) / (M_grist * 36.0)
+            const deltaAcqua = (raMeqL * Math.max(0, mashWaterL)) / (mGrist * 36.0);
+            const phStim = Math.max(4.40, Math.min(6.30, phMalti + deltaAcqua + deltaIng));
+            const phRound = Number(phStim.toFixed(2));
+
+            pm.ph_stimato = phRound;
+            pm.grist_kg = mGrist;
+
+            const deltaMash = Math.max(0, phRound - 5.35);
+            const meqMash = deltaMash * mGrist * 36.0;
+            const fracSparge = 1.0 / (1.0 + Math.pow(10, 5.55 - 6.35));
+            const meqSparge = (hco3 / 61.02) * fracSparge * Math.max(0, spargeWaterL);
+            window._lastAcidi.meq_sparge = meqSparge;
+
+            const polvMash = meqMash > 0 ? (meqMash / 10.75) : 0;
+            const polvSparge = meqSparge > 0 ? (meqSparge / 10.75) : 0;
+            const polvTot = polvMash + polvSparge;
+            const latMashMl = meqMash > 0 ? (meqMash / 10.20) : 0;
+            const latSpargeMl = meqSparge > 0 ? (meqSparge / 10.20) : 0;
+            const fosMashMl = meqMash > 0 ? (meqMash / 11.97) : 0;
+            const fosSpargeMl = meqSparge > 0 ? (meqSparge / 11.97) : 0;
+            const lattatoPpm = Math.round(((polvTot + latticoGiaG) * 1000.0) / vBatch);
+
+            const setT = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+            setT("ph-mash-val", phRound.toFixed(2));
+            setT("ph-delta-acqua", (deltaAcqua >= 0 ? "+" : "") + deltaAcqua.toFixed(2));
+            setT("dose-polv-mash", polvMash.toFixed(2) + " g");
+            setT("dose-polv-sparge", polvSparge.toFixed(2) + " g");
+            setT("dose-polv-tot", polvTot.toFixed(2) + " g");
+            setT("dose-lattato-ppm", lattatoPpm + " ppm");
+            setT("dose-lat-mash", latMashMl.toFixed(1) + " mL");
+            setT("dose-lat-sparge", latSpargeMl.toFixed(1) + " mL");
+            setT("dose-fos-mash", fosMashMl.toFixed(1) + " mL");
+            setT("dose-fos-sparge", fosSpargeMl.toFixed(1) + " mL");
+
+            const phEl = document.getElementById("ph-mash-val");
+            const stEl = document.getElementById("ph-mash-stato");
+            if (phRound >= 5.20 && phRound <= 5.50) {
+                if (phEl) phEl.style.color = "#15803d";
+                if (stEl) { stEl.textContent = "OTTIMALE (5.20 - 5.50)"; stEl.style.background = "#dcfce7"; stEl.style.color = "#166534"; }
+            } else if (phRound > 5.50) {
+                if (phEl) phEl.style.color = "#b45309";
+                if (stEl) { stEl.textContent = "ALTO (CONSIGLIATA ACIDIFICAZIONE)"; stEl.style.background = "#fee2e2"; stEl.style.color = "#991b1b"; }
+            } else {
+                if (phEl) phEl.style.color = "#1d4ed8";
+                if (stEl) { stEl.textContent = "BASSO (VALUTA RIDUZIONE ACIDO)"; stEl.style.background = "#fef9c3"; stEl.style.color = "#854d0e"; }
+            }
+
+            ricalcolaAcidoPolvereCustom();
+        }
+
         function ricalcolaAcidoPolvereCustom() {
             const phTgt = parseFloat(document.getElementById("ph-custom-target")?.value) || 5.35;
             const purezzaPct = parseFloat(document.getElementById("ph-custom-purezza")?.value) || 100;
