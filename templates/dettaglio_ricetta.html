@@ -1524,7 +1524,10 @@
                         {{ (stats.ph_mash.stato_label or stats.ph_mash.stato)|upper }}
                     </span>
                 </div>
-                <div style="font-size:10px;color:#64748b;margin-top:4px;">pH base malti: <strong id="ph-base-malti">{{ stats.ph_mash.ph_base_malti }}</strong> · Acqua: <strong id="ph-delta-acqua">{{ "%+.2f"|format(stats.ph_mash.delta_acqua or 0) }}</strong></div>
+                <div style="font-size:10px;color:#64748b;margin-top:4px;">
+                    pH malti: <strong id="ph-base-malti">{{ stats.ph_mash.ph_base_malti }}</strong> · Acqua: <strong id="ph-delta-acqua">{{ "%+.2f"|format(stats.ph_mash.delta_acqua or 0) }}</strong>
+                    <span id="ph-delta-ing-wrap" style="{% if not stats.ph_mash.delta_acidi_ing %}display:none;{% endif %}color:#047857;"> · Acidi/Sali ric.: <strong id="ph-delta-ing">{{ "%+.2f"|format(stats.ph_mash.delta_acidi_ing or 0) }}</strong></span>
+                </div>
             </div>
 
             <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px;text-align:center;">
@@ -2179,6 +2182,12 @@
                     setText("ph-mash-stato", (s.ph_mash.stato_label || s.ph_mash.stato || "").toUpperCase());
                     setText("ph-base-malti", s.ph_mash.ph_base_malti);
                     if (s.ph_mash.delta_acqua !== undefined) setText("ph-delta-acqua", (s.ph_mash.delta_acqua >= 0 ? "+" : "") + Number(s.ph_mash.delta_acqua).toFixed(2));
+                    const dIngWrap = document.getElementById("ph-delta-ing-wrap");
+                    if (dIngWrap) {
+                        const di = Number(s.ph_mash.delta_acidi_ing || 0);
+                        dIngWrap.style.display = Math.abs(di) >= 0.005 ? "inline" : "none";
+                        setText("ph-delta-ing", (di >= 0 ? "+" : "") + di.toFixed(2));
+                    }
                     const phEl = document.getElementById("ph-mash-val");
                     if (phEl) phEl.style.color = s.ph_mash.stato === 'ottimale' ? '#15803d' : '#b45309';
                     const cEl = document.getElementById("ph-mash-consiglio");

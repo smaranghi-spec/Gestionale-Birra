@@ -298,6 +298,9 @@ _MISC_RAW = [
     ("Sodium Bicarbonate",      "Water Agent","Mash"),
     ("Chalk",                   "Water Agent","Mash"),
     # Acidi / basi
+    ("Acido Lattico in Polvere Puro (100%)", "Acid", "Mash"),
+    ("Acido Lattico in Polvere (60%)",       "Acid", "Mash"),
+    ("Acido Fosforico 75%",                  "Acid", "Mash"),
     ("Lactic Acid 88%",         "Acid",      "Mash"),
     ("Phosphoric Acid 10%",     "Acid",      "Mash"),
     ("Citric Acid",             "Acid",      "Boil"),

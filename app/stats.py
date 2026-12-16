@@ -332,6 +332,7 @@ def calcola_stats(ricetta, ingredienti=None, efficienza_param=None):
         grist_kg=ph_info.get("grist_kg") or grist_totale_kg,
         hco3_ppm=ph_info.get("hco3_ppm"),
         vol_batch=volume,
+        lattico_gia_presente_g=ph_info.get("lattico_in_ricetta_g", 0.0),
     )
 
     stile_obj = _get_val(ricetta_obj, "stile")
@@ -638,7 +639,7 @@ def calcola_ph_mash(ricetta, ingredienti, profilo_acqua=None, vol_mash=None):
     else:
         ph_malts = 5.72
 
-    # 2. Impatto Acqua (Alcalinità Residua di Kolbach)
+    # 2. Impatto Acqua (Alcalinità Residua di Kolbach) + Sali/Acidi già inseriti tra gli ingredienti
     has_water_profile = False
     hco3_ppm = 120.0   # default acqua di rete italiana media
     ca_ppm = 50.0
@@ -652,24 +653,114 @@ def calcola_ph_mash(ricetta, ingredienti, profilo_acqua=None, vol_mash=None):
             has_water_profile = True
             ca_ppm, mg_ppm, hco3_ppm = ca_v, mg_v, hco3_v
 
-    # Alcalinità effettiva a pH mash (~5.4: 90% dei bicarbonati neutralizzati)
-    alk_eff_meq = (hco3_ppm / 61.02) * 0.90
-    ra_meq = alk_eff_meq - ((ca_ppm / 70.14) + (mg_ppm / 85.07))
-    ra_ppm = ra_meq * 50.04  # equivalente in mg/L CaCO3
-
-    # Spostamento pH dell'acqua in base al rapporto reale Litri Mash / kg Grani
     v_mash_eff = float(vol_mash) if (vol_mash and float(vol_mash) > 0) else (grist_kg * 3.0 if grist_kg > 0 else 15.0)
     m_grist_eff = grist_kg if grist_kg > 0 else 5.0
-    delta_water = (ra_meq * v_mash_eff) / (m_grist_eff * MASH_BUFFER_MEQ_KG_PH)
 
-    ph_stimato = round(max(4.60, min(6.30, ph_malts + delta_water)), 2)
+    # 2b. Analisi automatica di acidi (es. Acido Lattico Polvere Puro / Liquido / Fosforico)
+    #     e sali minerali (Gypsum, CaCl2, Epsom, Bicarbonato) aggiunti direttamente negli ingredienti ricetta!
+    meq_acidi_mash = 0.0          # positivo = abbassa il pH, negativo = alza il pH (basi)
+    ca_extra_mg = 0.0
+    mg_extra_mg = 0.0
+    lattico_in_ricetta_g = 0.0    # grammi equivalenti di acido lattico puro (per calcolo lattato ppm)
+
+    for i in ingredienti or []:
+        categoria = (getattr(i, "categoria", None) or (i.get("categoria") if isinstance(i, dict) else "") or "").lower()
+        if categoria in ("grain", "fermentabile", "malto", "hop", "luppolo", "yeast", "lievito"):
+            continue
+        quantita = float(getattr(i, "quantita", None) or (i.get("quantita") if isinstance(i, dict) else 0.0) or 0.0)
+        if quantita <= 0:
+            continue
+        unita = str(getattr(i, "unita", None) or (i.get("unita") if isinstance(i, dict) else "g") or "g").strip().lower()
+        nome = str(getattr(i, "nome", None) or (i.get("nome") if isinstance(i, dict) else "") or "").lower()
+        misc_use = str(getattr(i, "misc_use", None) or (i.get("misc_use") if isinstance(i, dict) else "") or "").lower()
+        note = str(getattr(i, "note", None) or (i.get("note") if isinstance(i, dict) else "") or "").lower()
+
+        is_sparge_only = ("sparge" in misc_use or "sparge" in nome or "sparge" in note) and ("mash" not in misc_use and "mash" not in nome)
+
+        # Helper conversione unità in grammi o mL
+        q_g = quantita * 1000.0 if unita == "kg" else (quantita * 0.001 if unita == "mg" else quantita)
+        q_ml = quantita * 1000.0 if unita in ("l", "lt", "litri") else quantita
+        is_weight_unit = unita in ("g", "gr", "grammi", "kg", "mg")
+        is_volume_unit = unita in ("ml", "cc", "l", "lt", "litri")
+
+        # ── ACIDO LATTICO (Polvere Puro 100% / Polvere 60% / Liquido 80% / Liquido 88%) ──
+        if "lattic" in nome or "lactic" in nome:
+            if is_weight_unit or any(k in nome for k in ("polvere", "powder", "puro", "cristall", "anidro")):
+                if "60%" in nome:
+                    purezza = 0.60
+                elif "80%" in nome and "100%" not in nome:
+                    purezza = 0.80
+                elif "88%" in nome and "100%" not in nome:
+                    purezza = 0.88
+                else:
+                    purezza = 1.00  # Default polvere pura 100%
+                lattico_in_ricetta_g += q_g * purezza
+                if not is_sparge_only:
+                    meq_acidi_mash += q_g * LACTIC_PURE_POWDER_MEQ_G * purezza
+            else:
+                # Liquido (mL)
+                if "88%" in nome:
+                    meq_per_ml = (1.206 * 0.88 * 1000.0 / LACTIC_MW) * LACTIC_DISSOC_535  # 11.41 mEq/mL
+                    lattico_in_ricetta_g += q_ml * (1.206 * 0.88)
+                else:
+                    meq_per_ml = LACTIC_LIQ_80_MEQ_ML  # 10.20 mEq/mL (80%)
+                    lattico_in_ricetta_g += q_ml * (1.186 * 0.80)
+                if not is_sparge_only:
+                    meq_acidi_mash += q_ml * meq_per_ml
+
+        # ── ACIDO FOSFORICO ──
+        elif ("fosforic" in nome or "phosphoric" in nome) and not is_sparge_only:
+            if "10%" in nome:
+                meq_acidi_mash += q_ml * 1.07
+            elif "85%" in nome:
+                meq_acidi_mash += q_ml * 14.50
+            elif is_weight_unit and not is_volume_unit:
+                meq_acidi_mash += q_g * 7.58  # 75% in grammi
+            else:
+                meq_acidi_mash += q_ml * PHOSPHORIC_LIQ_75_MEQ_ML  # 75% in mL
+
+        # ── ACIDO CITRICO ──
+        elif ("citric" in nome or "citrico" in nome) and not is_sparge_only:
+            meq_acidi_mash += q_g * 12.50
+
+        # ── SALI DI BIRRIFICAZIONE (Calcio / Magnesio / Basi alcalinizzanti) ──
+        elif not is_sparge_only and is_weight_unit:
+            if any(k in nome for k in ("gypsum", "caso4", "solfato di calcio", "gesso")):
+                ca_extra_mg += q_g * 232.8
+            elif any(k in nome for k in ("cacl2", "cloruro di calcio", "calcium chloride")):
+                ca_extra_mg += q_g * 272.6
+            elif any(k in nome for k in ("mgso4", "epsom", "solfato di magnesio", "magnesium sulfate")):
+                mg_extra_mg += q_g * 98.6
+            elif any(k in nome for k in ("bicarbonat", "nahco3", "baking soda")):
+                meq_acidi_mash -= q_g * 11.90
+            elif any(k in nome for k in ("idrossido di calcio", "pickling lime", "calcium hydroxide", "ca(oh)2")):
+                meq_acidi_mash -= q_g * 27.00
+            elif any(k in nome for k in ("chalk", "caco3", "carbonato di calcio", "calcium carbonate")):
+                meq_acidi_mash -= q_g * 10.00
+
+    # Applica Calcio/Magnesio extra dai sali aggiunti in ricetta sul volume mash
+    ca_eff = ca_ppm + (ca_extra_mg / max(1.0, v_mash_eff))
+    mg_eff = mg_ppm + (mg_extra_mg / max(1.0, v_mash_eff))
+
+    # Alcalinità effettiva a pH mash (~5.4: 90% dei bicarbonati neutralizzati)
+    alk_eff_meq = (hco3_ppm / 61.02) * 0.90
+    ra_meq = alk_eff_meq - ((ca_eff / 70.14) + (mg_eff / 85.07))
+    ra_ppm = ra_meq * 50.04  # equivalente in mg/L CaCO3
+
+    # Spostamento pH dell'acqua e degli acidi/basi aggiunti in ricetta
+    delta_water = (ra_meq * v_mash_eff) / (m_grist_eff * MASH_BUFFER_MEQ_KG_PH)
+    delta_acidi_ing = -(meq_acidi_mash / (m_grist_eff * MASH_BUFFER_MEQ_KG_PH))
+
+    ph_senza_acidi = round(max(4.60, min(6.30, ph_malts + delta_water)), 2)
+    ph_stimato = round(max(4.40, min(6.30, ph_malts + delta_water + delta_acidi_ing)), 2)
 
     if 5.20 <= ph_stimato <= 5.50:
         stato_key = "ottimale"
         stato_label = "Ottimale (5.20 - 5.50)"
         colore_badge = "#15803d"
+        extra_txt = f" (già inclusi {delta_acidi_ing:+.2f} pH da acidi/sali in ricetta)" if abs(delta_acidi_ing) >= 0.01 else ""
         consiglio = (
-            f"pH stimato ({ph_stimato}) già nella finestra enzimatica ideale (5.20–5.50 a 20°C). "
+            f"pH stimato ({ph_stimato}) nella finestra enzimatica ideale (5.20–5.50 a 20°C){extra_txt}. "
             "Verifica comunque il pH a +15 min dal mash-in raffreddando il campione a 20°C."
         )
     elif ph_stimato > 5.50:
@@ -677,20 +768,20 @@ def calcola_ph_mash(ricetta, ingredienti, profilo_acqua=None, vol_mash=None):
         stato_label = "Alto (Consigliata acidificazione)"
         colore_badge = "#b45309"
         consiglio = (
-            f"pH stimato alto ({ph_stimato}): per scendere a 5.35 usa la dose di Acido Lattico in Polvere Puro (g) "
-            f"o Liquido 80% (mL) calcolata qui sopra{' (acqua stimata: imposta il profilo acqua reale per massima precisione)' if not has_water_profile else ''}."
+            f"pH stimato alto ({ph_stimato}): per scendere a 5.35 aggiungi la dose residua di Acido Lattico in Polvere Puro (g) "
+            f"o Liquido 80% (mL) indicata qui sopra{' (acqua stimata: imposta il profilo acqua reale per massima precisione)' if not has_water_profile else ''}."
         )
     else:
         stato_key = "basso"
-        stato_label = "Basso (Valuta tamponamento)"
+        stato_label = "Basso (Valuta riduzione acido)"
         colore_badge = "#1d4ed8"
         consiglio = (
-            f"pH stimato basso ({ph_stimato} < 5.20): non acidificare il mash. Valuta di aggiungere "
-            "Bicarbonato di Sodio (NaHCO₃) o spostare i malti tostati al Mash-Out."
+            f"pH stimato basso ({ph_stimato} < 5.20): {'riduci la quantità di acido inserita tra gli ingredienti!' if delta_acidi_ing < -0.05 else 'non acidificare il mash; valuta Bicarbonato di Sodio o malti tostati al Mash-Out.'}"
         )
 
     return {
         "ph_stimato": ph_stimato,
+        "ph_senza_acidi": ph_senza_acidi,
         "stato": stato_key,
         "stato_label": stato_label,
         "colore_badge": colore_badge,
@@ -699,6 +790,9 @@ def calcola_ph_mash(ricetta, ingredienti, profilo_acqua=None, vol_mash=None):
         "ra_meq_l": round(ra_meq, 2),
         "ph_base_malti": round(ph_malts, 2),
         "delta_acqua": round(delta_water, 3),
+        "delta_acidi_ing": round(delta_acidi_ing, 3),
+        "meq_acidi_in_ricetta": round(meq_acidi_mash, 1),
+        "lattico_in_ricetta_g": round(lattico_in_ricetta_g, 2),
         "grist_kg": round(grist_kg, 2),
         "hco3_ppm": round(hco3_ppm, 1),
         "profilo_acqua_impostato": has_water_profile,
@@ -715,6 +809,7 @@ def calcola_dosi_acido(
     ph_target_mash=5.35,
     ph_target_sparge=5.55,
     vol_batch=20.0,
+    lattico_gia_presente_g=0.0,
 ):
     """
     Calcola la dose stechiometrica esatta per portare il Mash a `ph_target_mash` (default 5.35 a 20°C)
@@ -759,8 +854,9 @@ def calcola_dosi_acido(
     fosforico_sparge_ml = round(meq_sparge / PHOSPHORIC_LIQ_75_MEQ_ML, 1) if meq_sparge > 0 else 0.0
     fosforico_totale_ml = round(fosforico_mash_ml + fosforico_sparge_ml, 1)
 
-    # 7. Concentrazione stimata di lattato nella birra finita (soglia percettiva ~350-400 ppm)
-    lattato_ppm = int(round((polvere_totale_g * 1000.0) / v_batch))
+    # 7. Concentrazione stimata di lattato nella birra finita (include già quello inserito negli ingredienti!)
+    lattico_tot_complessivo_g = polvere_totale_g + max(0.0, float(lattico_gia_presente_g or 0.0))
+    lattato_ppm = int(round((lattico_tot_complessivo_g * 1000.0) / v_batch))
     avviso_soglia_lattato = lattato_ppm >= 350
 
     return {
