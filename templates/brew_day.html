@@ -156,11 +156,11 @@
                 <div style="font-size:11px;color:var(--muted);">Riscaldare a <strong>78°C</strong></div>
             </div>
             <div style="background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.3);border-radius:8px;padding:12px;">
-                <div style="font-size:11px;color:#6ee7b7;text-transform:uppercase;font-weight:bold;">Acido Lattico 80%</div>
+                <div style="font-size:11px;color:#6ee7b7;text-transform:uppercase;font-weight:bold;">🧂 Acido Lattico Polvere Puro</div>
                 <div style="font-size:20px;font-weight:800;color:#10b981;">
-                    {{ stats.acidi.lattico_mash_ml if stats.acidi else '0' }} mL
+                    {{ stats.acidi.lattico_polvere_mash_g if stats.acidi else '0' }} g
                 </div>
-                <div style="font-size:11px;color:#6ee7b7;">Mash ({{ stats.acidi.lattico_sparge_ml if stats.acidi else '0' }} mL sparge)</div>
+                <div style="font-size:11px;color:#6ee7b7;">Mash ({{ stats.acidi.lattico_polvere_sparge_g if stats.acidi else '0' }} g sparge) · Liq. 80%: {{ stats.acidi.lattico_mash_ml if stats.acidi else '0' }} mL</div>
             </div>
         </div>
     </div>

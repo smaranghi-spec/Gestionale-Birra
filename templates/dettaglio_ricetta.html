@@ -1513,17 +1513,18 @@
             Calcolato sull'Alcalinità Residua (RA) dell'acqua e sul potere tamponante/acidificante dei malti in ricetta (malti base, crystal e tostati).
         </p>
 
-        <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));gap:12px;margin-bottom:16px;">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(195px, 1fr));gap:12px;margin-bottom:14px;">
             <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px;text-align:center;">
-                <div style="font-size:11px;font-weight:bold;color:#64748b;text-transform:uppercase;">pH Mash Stimato</div>
+                <div style="font-size:11px;font-weight:bold;color:#64748b;text-transform:uppercase;">pH Mash Stimato (20°C)</div>
                 <div style="font-size:26px;font-weight:bold;color:{% if stats.ph_mash.stato == 'ottimale' %}#15803d{% else %}#b45309{% endif %};" id="ph-mash-val">
                     {{ stats.ph_mash.ph_stimato }}
                 </div>
                 <div style="margin-top:4px;">
                     <span id="ph-mash-stato" style="display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:bold;background:{% if stats.ph_mash.stato == 'ottimale' %}#dcfce7;color:#166534{% elif stats.ph_mash.stato == 'alto' %}#fee2e2;color:#991b1b{% else %}#fef9c3;color:#854d0e{% endif %};">
-                        {{ stats.ph_mash.stato|upper }}
+                        {{ (stats.ph_mash.stato_label or stats.ph_mash.stato)|upper }}
                     </span>
                 </div>
+                <div style="font-size:10px;color:#64748b;margin-top:4px;">pH base malti: <strong id="ph-base-malti">{{ stats.ph_mash.ph_base_malti }}</strong> · Acqua: <strong id="ph-delta-acqua">{{ "%+.2f"|format(stats.ph_mash.delta_acqua or 0) }}</strong></div>
             </div>
 
             <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px;text-align:center;">
@@ -1531,25 +1532,61 @@
                 <div style="font-size:26px;font-weight:bold;color:#0284c7;" id="ph-mash-ra">
                     {{ stats.ph_mash.alcalinita_residua }} <span style="font-size:12px;color:#64748b;">ppm</span>
                 </div>
-                <div style="font-size:11px;color:#64748b;margin-top:4px;">mg/L equivalenti di CaCO₃</div>
+                <div style="font-size:11px;color:#64748b;margin-top:4px;">mg/L eq. CaCO₃ (HCO₃⁻: {{ stats.ph_mash.hco3_ppm }} ppm)</div>
+            </div>
+
+            <div style="background:#ecfdf5;border:2px solid #10b981;border-radius:8px;padding:12px;">
+                <div style="font-size:11px;font-weight:bold;color:#065f46;text-transform:uppercase;margin-bottom:6px;">🧂 Acido Lattico in Polvere Puro (100%)</div>
+                <div style="font-size:13px;color:#064e3b;line-height:1.55;">
+                    <div>Nel Mash: <strong id="dose-polv-mash" style="font-size:16px;color:#047857;">{{ stats.acidi.lattico_polvere_mash_g }} g</strong></div>
+                    <div>Nello Sparge: <strong id="dose-polv-sparge" style="font-size:15px;color:#047857;">{{ stats.acidi.lattico_polvere_sparge_g }} g</strong></div>
+                    <div style="font-size:11px;color:#047857;margin-top:3px;border-top:1px dashed #a7f3d0;padding-top:3px;">
+                        Totale: <strong id="dose-polv-tot">{{ stats.acidi.lattico_polvere_totale_g }} g</strong> · Lattato: <strong id="dose-lattato-ppm">{{ stats.acidi.lattato_ppm }} ppm</strong>
+                    </div>
+                </div>
             </div>
 
             <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:12px;">
-                <div style="font-size:11px;font-weight:bold;color:#1e40af;text-transform:uppercase;margin-bottom:6px;">💧 Correzione con Acido Lattico 80%</div>
+                <div style="font-size:11px;font-weight:bold;color:#1e40af;text-transform:uppercase;margin-bottom:6px;">💧 Acido Lattico Liquido 80%</div>
                 <div style="font-size:13px;color:#1e3a8a;line-height:1.5;">
-                    <div>Nel Mash (infuso): <strong id="dose-lat-mash" style="font-size:15px;color:#1d4ed8;">{{ stats.acidi.acido_lattico_mash_ml }} mL</strong></div>
-                    <div>Nello Sparge (lavaggio): <strong id="dose-lat-sparge" style="font-size:15px;color:#1d4ed8;">{{ stats.acidi.acido_lattico_sparge_ml }} mL</strong></div>
+                    <div>Nel Mash: <strong id="dose-lat-mash" style="font-size:15px;color:#1d4ed8;">{{ stats.acidi.acido_lattico_mash_ml }} mL</strong></div>
+                    <div>Nello Sparge: <strong id="dose-lat-sparge" style="font-size:15px;color:#1d4ed8;">{{ stats.acidi.acido_lattico_sparge_ml }} mL</strong></div>
+                    <div style="font-size:10px;color:#3b82f6;margin-top:4px;">(Se polvere al 60%: {{ stats.acidi.lattico_polvere_60_mash_g }}g / {{ stats.acidi.lattico_polvere_60_sparge_g }}g)</div>
                 </div>
             </div>
 
             <div style="background:#fdf2f8;border:1px solid #fbcfe8;border-radius:8px;padding:12px;">
-                <div style="font-size:11px;font-weight:bold;color:#9d174d;text-transform:uppercase;margin-bottom:6px;">🧪 In alternativa: Acido Fosforico 75%</div>
+                <div style="font-size:11px;font-weight:bold;color:#9d174d;text-transform:uppercase;margin-bottom:6px;">🧪 Acido Fosforico 75%</div>
                 <div style="font-size:13px;color:#831843;line-height:1.5;">
-                    <div>Nel Mash (infuso): <strong id="dose-fos-mash" style="font-size:15px;color:#be185d;">{{ stats.acidi.acido_fosforico_mash_ml }} mL</strong></div>
-                    <div>Nello Sparge (lavaggio): <strong id="dose-fos-sparge" style="font-size:15px;color:#be185d;">{{ stats.acidi.acido_fosforico_sparge_ml }} mL</strong></div>
+                    <div>Nel Mash: <strong id="dose-fos-mash" style="font-size:15px;color:#be185d;">{{ stats.acidi.acido_fosforico_mash_ml }} mL</strong></div>
+                    <div>Nello Sparge: <strong id="dose-fos-sparge" style="font-size:15px;color:#be185d;">{{ stats.acidi.acido_fosforico_sparge_ml }} mL</strong></div>
                 </div>
             </div>
         </div>
+
+        <!-- Calcolatore Interattivo Target pH & Purezza Polvere -->
+        <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:10px 14px;margin-bottom:12px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:12px;">
+            <strong style="color:#0f172a;">⚖️ Calcolatore Personalizzato Target pH &amp; Purezza Polvere:</strong>
+            <label style="display:flex;align-items:center;gap:6px;margin:0;">
+                pH Target:
+                <input type="number" id="ph-custom-target" value="5.35" step="0.05" min="5.0" max="5.6" onchange="ricalcolaAcidoPolvereCustom()" oninput="ricalcolaAcidoPolvereCustom()" style="width:72px;padding:4px 6px;border:1px solid #94a3b8;border-radius:6px;font-weight:bold;">
+            </label>
+            <label style="display:flex;align-items:center;gap:6px;margin:0;">
+                Purezza Polvere (%):
+                <select id="ph-custom-purezza" onchange="ricalcolaAcidoPolvereCustom()" style="padding:4px 8px;border:1px solid #94a3b8;border-radius:6px;font-weight:bold;">
+                    <option value="100" selected>100% Puro cristallino (10.75 mEq/g)</option>
+                    <option value="88">88% Concentrato (9.46 mEq/g)</option>
+                    <option value="60">60% Supportato alimentare (6.45 mEq/g)</option>
+                </select>
+            </label>
+            <span id="ph-custom-res" style="color:#047857;font-weight:800;"></span>
+        </div>
+
+        {% if stats.acidi.avviso_soglia_lattato %}
+        <div style="padding:8px 12px;background:#fef2f2;border-left:4px solid #dc2626;border-radius:4px;font-size:12px;color:#991b1b;margin-bottom:10px;">
+            ⚠️ <strong>Soglia gustativa lattato ({{ stats.acidi.lattato_ppm }} ppm ≥ 350 ppm):</strong> una dose così alta di acido lattico può risultare percepibile come acidità di yogurt/lattico (soglia ~400 ppm). Valuta di diluire l'acqua con acqua osmotica (RO) o usare Acido Fosforico 75%.
+        </div>
+        {% endif %}
 
         <div style="padding:10px 14px;background:#f0fdf4;border-left:4px solid #16a34a;border-radius:4px;font-size:13px;color:#166534;" id="ph-mash-consiglio">
             💡 <strong>Consiglio del mastro birraio:</strong> {{ stats.ph_mash.consiglio }}
@@ -2136,9 +2173,12 @@
                 }
 
                 if (s.ph_mash) {
+                    window._lastPhMash = s.ph_mash;
                     setText("ph-mash-val", s.ph_mash.ph_stimato);
                     setText("ph-mash-ra", s.ph_mash.alcalinita_residua + " ppm");
-                    setText("ph-mash-stato", (s.ph_mash.stato || "").toUpperCase());
+                    setText("ph-mash-stato", (s.ph_mash.stato_label || s.ph_mash.stato || "").toUpperCase());
+                    setText("ph-base-malti", s.ph_mash.ph_base_malti);
+                    if (s.ph_mash.delta_acqua !== undefined) setText("ph-delta-acqua", (s.ph_mash.delta_acqua >= 0 ? "+" : "") + Number(s.ph_mash.delta_acqua).toFixed(2));
                     const phEl = document.getElementById("ph-mash-val");
                     if (phEl) phEl.style.color = s.ph_mash.stato === 'ottimale' ? '#15803d' : '#b45309';
                     const cEl = document.getElementById("ph-mash-consiglio");
@@ -2146,10 +2186,16 @@
                 }
 
                 if (s.acidi) {
+                    window._lastAcidi = s.acidi;
+                    setText("dose-polv-mash", s.acidi.lattico_polvere_mash_g + " g");
+                    setText("dose-polv-sparge", s.acidi.lattico_polvere_sparge_g + " g");
+                    setText("dose-polv-tot", s.acidi.lattico_polvere_totale_g + " g");
+                    setText("dose-lattato-ppm", s.acidi.lattato_ppm + " ppm");
                     setText("dose-lat-mash", s.acidi.acido_lattico_mash_ml + " mL");
                     setText("dose-lat-sparge", s.acidi.acido_lattico_sparge_ml + " mL");
                     setText("dose-fos-mash", s.acidi.acido_fosforico_mash_ml + " mL");
                     setText("dose-fos-sparge", s.acidi.acido_fosforico_sparge_ml + " mL");
+                    if (typeof ricalcolaAcidoPolvereCustom === "function") ricalcolaAcidoPolvereCustom();
                 }
 
                 if (s.pitch_rate) {
@@ -3211,5 +3257,38 @@
             <span>Giacenze</span>
         </a>
     </nav>
+    <script>
+        window._lastPhMash = {
+            ph_stimato: {{ stats.ph_mash.ph_stimato or 5.4 }},
+            grist_kg: {{ stats.ph_mash.grist_kg or stats.volumi.peso_grani_kg or 5.0 }},
+            hco3_ppm: {{ stats.ph_mash.hco3_ppm or 120.0 }}
+        };
+        window._lastAcidi = {
+            meq_sparge: {{ stats.acidi.meq_sparge or 0.0 }}
+        };
+        function ricalcolaAcidoPolvereCustom() {
+            const phTgt = parseFloat(document.getElementById("ph-custom-target")?.value) || 5.35;
+            const purezzaPct = parseFloat(document.getElementById("ph-custom-purezza")?.value) || 100;
+            const phCur = Number(window._lastPhMash?.ph_stimato || 5.4);
+            const gristKg = Math.max(0.5, Number(window._lastPhMash?.grist_kg || 5.0));
+            const meqSparge = Math.max(0, Number(window._lastAcidi?.meq_sparge || 0));
+
+            // Stechiometria esatta: α(pH) = 1 / (1 + 10^(3.86 - pH_target)), MW = 90.08 g/mol
+            const alpha = 1.0 / (1.0 + Math.pow(10, 3.86 - phTgt));
+            const meqPerGram = (1000.0 / 90.08) * alpha * (purezzaPct / 100.0);
+
+            const deltaPh = Math.max(0, phCur - phTgt);
+            const meqMash = deltaPh * gristKg * 36.0;
+            const gMash = meqMash > 0 ? (meqMash / meqPerGram) : 0;
+            const gSparge = meqSparge > 0 ? (meqSparge / meqPerGram) : 0;
+            const gTot = gMash + gSparge;
+
+            const out = document.getElementById("ph-custom-res");
+            if (out) {
+                out.innerHTML = `➜ Mash: <u>${gMash.toFixed(2)} g</u> · Sparge: <u>${gSparge.toFixed(2)} g</u> (Totale: ${gTot.toFixed(2)} g polvere ${purezzaPct}%)`;
+            }
+        }
+        document.addEventListener("DOMContentLoaded", ricalcolaAcidoPolvereCustom);
+    </script>
 </body>
 </html>

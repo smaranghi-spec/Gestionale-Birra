@@ -300,10 +300,11 @@
                 · Alcalinità Residua: {{ stats.ph_mash.alcalinita_residua_ppm }} ppm CaCO₃
             </div>
             <div>
-                {% if stats.acidi.lattico_mash_ml > 0 %}
-                Dosaggio Acido Lattico 80%: <strong>{{ stats.acidi.lattico_mash_ml }} mL nel Mash</strong> · <strong>{{ stats.acidi.lattico_sparge_ml }} mL nello Sparge</strong>
+                {% if stats.acidi.lattico_polvere_mash_g > 0 %}
+                🧂 Acido Lattico Polvere 100%: <strong>{{ stats.acidi.lattico_polvere_mash_g }} g Mash</strong> · <strong>{{ stats.acidi.lattico_polvere_sparge_g }} g Sparge</strong>
+                <span style="color:#4b5563;">(o Liq. 80%: {{ stats.acidi.lattico_mash_ml }} / {{ stats.acidi.lattico_sparge_ml }} mL)</span>
                 {% else %}
-                Nessuna acidificazione necessaria nel mash (pH in target). Aggiungere ~{{ stats.acidi.lattico_sparge_ml }} mL nello sparge.
+                Nessuna acidificazione necessaria nel mash (pH in target). Sparge: ~<strong>{{ stats.acidi.lattico_polvere_sparge_g }} g</strong> polvere 100% ({{ stats.acidi.lattico_sparge_ml }} mL liq. 80%).
                 {% endif %}
             </div>
         </div>

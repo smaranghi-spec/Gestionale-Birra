@@ -208,7 +208,7 @@ def analizza_ricetta(ricetta: Ricetta, fonti_map: Optional[Dict[str, Dict]] = No
                 "avviso", "Acqua & pH",
                 f"pH Mash stimato alto ({ph_stimato:.2f} > 5.55)",
                 "Un pH di ammostamento superiore a 5.55 riduce l'attività della β-amilasi (calo efficienza) e aumenta l'estrazione di polifenoli/tannini astringenti.",
-                f"Riduci il pH a 5.2–5.4 dosando Acido Lattico 80% ({(stats.get('acidi') or {}).get('lattico_mash_ml', '2–4')} mL stimati) o aggiungendo sali di Calcio (CaSO₄/CaCl₂).",
+                f"Riduci il pH a 5.35 dosando {(stats.get('acidi') or {}).get('lattico_polvere_mash_g', '2–4')} g di Acido Lattico in Polvere Puro 100% (oppure {(stats.get('acidi') or {}).get('lattico_mash_ml', '2–4')} mL liquido 80%) o sali di Calcio.",
                 "SCI-09", fonti_map
             ))
         elif ph_stimato < 5.15:

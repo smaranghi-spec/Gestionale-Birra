@@ -322,9 +322,17 @@ def calcola_stats(ricetta, ingredienti=None, efficienza_param=None):
     preboil_og = 1.0 + (preboil_gu / 1000.0)
     preboil_plato = plato_from_sg(preboil_og)
 
-    # 8. Moduli Avanzati Brewfather (pH Mash, Acidi, Pitch Rate, Priming)
-    ph_info = calcola_ph_mash(ricetta_obj, actual_ingredienti, _get_val(ricetta_obj, "profilo_acqua"))
-    acidi_info = calcola_dosi_acido(acqua_mash, acqua_sparge, ph_info["ph_stimato"])
+    # 8. Moduli Avanzati Brewfather / Troester / Kolbach (pH Mash, Acidi, Pitch Rate, Priming)
+    profilo_acqua_obj = _get_val(ricetta_obj, "profilo_acqua")
+    ph_info = calcola_ph_mash(ricetta_obj, actual_ingredienti, profilo_acqua_obj, vol_mash=acqua_mash)
+    acidi_info = calcola_dosi_acido(
+        vol_mash=acqua_mash,
+        vol_sparge=acqua_sparge,
+        ph_stimato=ph_info["ph_stimato"],
+        grist_kg=ph_info.get("grist_kg") or grist_totale_kg,
+        hco3_ppm=ph_info.get("hco3_ppm"),
+        vol_batch=volume,
+    )
 
     stile_obj = _get_val(ricetta_obj, "stile")
     stile_nome = str(_get_val(stile_obj, "nome") or _get_val(ricetta_obj, "stile_nome") or "")
@@ -547,96 +555,240 @@ def calcola_costo(ingredienti):
     return {"totale": round(totale, 2), "dettaglio": dettaglio}
 
 
-def calcola_ph_mash(ricetta, ingredienti, profilo_acqua=None):
+# Costanti stechiometriche modello buffer Troester / Kolbach / Bru'n Water (a 20°C)
+MASH_BUFFER_MEQ_KG_PH = 36.0          # Capacità tamponante media malto d'orzo: ~36 mEq/(kg·pH)
+LACTIC_MW = 90.08                     # Peso molecolare Acido Lattico C3H6O3 (g/mol)
+LACTIC_PKA = 3.86                     # pKa Acido Lattico a 20°C
+# A pH 5.35, frazione dissociata α = 1 / (1 + 10^(3.86 - 5.35)) = 0.9686
+LACTIC_DISSOC_535 = 1.0 / (1.0 + (10.0 ** (LACTIC_PKA - 5.35)))
+LACTIC_PURE_POWDER_MEQ_G = (1000.0 / LACTIC_MW) * LACTIC_DISSOC_535      # 10.75 mEq/g (Polvere Pura 100%)
+LACTIC_POWDER_60_MEQ_G = LACTIC_PURE_POWDER_MEQ_G * 0.60                 # 6.45 mEq/g (Polvere alimentare 60% supportata)
+LACTIC_LIQ_80_MEQ_ML = (1.186 * 0.80 * 1000.0 / LACTIC_MW) * LACTIC_DISSOC_535  # 10.20 mEq/mL (Liquido 80%, d=1.186 g/mL)
+PHOSPHORIC_LIQ_75_MEQ_ML = (1.58 * 0.75 * 1000.0 / 98.0) * 0.99          # 11.97 mEq/mL (Fosforico 75%, d=1.58 g/mL)
+
+
+def calcola_ph_mash(ricetta, ingredienti, profilo_acqua=None, vol_mash=None):
     """
-    Stima il pH dell'impasto (Mash pH) in base al grist dei malti e all'alcalinità residua dell'acqua
-    secondo il modello buffer di Palmer & Troester (ASBC buffer system).
+    Stima il pH dell'impasto (Mash pH a 20°C) secondo il modello buffer di Troester & Kolbach
+    (allineato a Bru'n Water / Brewfather):
+      1. Calcola il pH in acqua distillata (pH_DI) pesato sui singoli malti (base, frumento, crystal, tostati, acidulati).
+      2. Calcola l'Alcalinità Residua (RA) esatta di Kolbach da HCO3-, Ca2+ e Mg2+.
+      3. Applica lo spostamento dell'acqua in funzione del rapporto reale acqua/grani (V_mash / M_grist)
+         e della capacità tamponante del malto (~36 mEq/(kg·pH)).
     """
     grist_kg = 0.0
+    weighted_ph_sum = 0.0
+    weight_sum = 0.0
     sauermalz_kg = 0.0
-    delta_crystal = 0.0
-    delta_roasted = 0.0
 
     for i in ingredienti or []:
         categoria = (getattr(i, "categoria", None) or (i.get("categoria") if isinstance(i, dict) else "") or "").lower()
-        if categoria == "grain":
+        if categoria in ("grain", "fermentabile", "malto"):
             quantita = getattr(i, "quantita", None) or (i.get("quantita") if isinstance(i, dict) else 0.0) or 0.0
             unita = getattr(i, "unita", None) or (i.get("unita") if isinstance(i, dict) else "kg") or "kg"
             q_kg = _to_kg(quantita, unita)
             if q_kg <= 0:
                 continue
-            grist_kg += q_kg
+
             nome = str(getattr(i, "nome", None) or (i.get("nome") if isinstance(i, dict) else "") or "").lower()
+            ftype = str(getattr(i, "fermentable_type", None) or (i.get("fermentable_type") if isinstance(i, dict) else "") or "").lower()
+            # Zuccheri semplici/estratti aggiunti in bollitura non tamponano il mash
+            if ftype in ("sugar", "dry extract", "extract") or any(k in nome for k in ["zucchero", "destrosio", "saccarosio", "miele", "lattosio", "candi", "dme", "lme"]):
+                continue
+
             color_srm = float(getattr(i, "color_srm", None) or (i.get("color_srm") if isinstance(i, dict) else 0.0) or 0.0)
+            grist_kg += q_kg
 
             if any(k in nome for k in ["sauermalz", "acidulated", "acido", "acid malt"]):
+                # Malto acidulato (~2.5-3% acido lattico): pH_DI ~3.45, ~-0.09/-0.10 pH per 1% di grist
                 sauermalz_kg += q_kg
-            elif color_srm >= 200 or any(k in nome for k in ["roasted", "black", "chocolate", "carafa", "de-husked"]):
-                delta_roasted += -0.0022 * color_srm * q_kg
-            elif color_srm >= 15 or any(k in nome for k in ["crystal", "caramel", "cara"]):
-                delta_crystal += -0.0035 * color_srm * q_kg
+                weighted_ph_sum += 5.70 * q_kg
+                weight_sum += q_kg
+            elif color_srm >= 180 or any(k in nome for k in ["roasted", "black", "chocolate", "carafa", "patent", "midnight", "de-husked"]):
+                # Malti tostati (Troester: pH_DI ~4.65 con potere acidificante leggermente superiore ~1.35x)
+                ph_di = 4.65
+                w = q_kg * 1.35
+                weighted_ph_sum += ph_di * w
+                weight_sum += w
+            elif color_srm >= 15 or any(k in nome for k in ["crystal", "caramel", "cara", "special b", "melanoidin"]):
+                # Malti Crystal/Caramel (regressione lineare Troester: pH_DI = 5.22 - 0.00504 * SRM)
+                c_eff = max(15.0, color_srm if color_srm > 0 else 45.0)
+                ph_di = max(4.35, min(5.22, 5.22 - 0.00504 * c_eff))
+                w = q_kg * 1.15
+                weighted_ph_sum += ph_di * w
+                weight_sum += w
+            elif any(k in nome for k in ["wheat", "frumento", "avena", "oat", "segale", "rye"]):
+                # Frumento / cereali non d'orzo: pH_DI leggermente più alto (~5.82-5.88)
+                ph_di = 5.84
+                weighted_ph_sum += ph_di * q_kg
+                weight_sum += q_kg
+            else:
+                # Malti base / kilned (Pilsner ~5.72, Pale ~5.68, Vienna ~5.62, Munich ~5.54)
+                c_eff = color_srm if color_srm > 0 else 2.0
+                ph_di = max(5.40, 5.75 - 0.014 * c_eff)
+                weighted_ph_sum += ph_di * q_kg
+                weight_sum += q_kg
 
-    # 1. Impatto Malti
-    base_distilled_ph = 5.72
-    if grist_kg > 0:
+    # 1. Impatto Malti (pH in acqua distillata)
+    if grist_kg > 0 and weight_sum > 0:
+        ph_malts_raw = weighted_ph_sum / weight_sum
         pct_sauermalz = (sauermalz_kg / grist_kg) * 100.0
-        delta_sauermalz = -0.10 * pct_sauermalz
-        delta_crystal_norm = max(-0.35, (delta_crystal / grist_kg) / 10.0)
-        delta_roasted_norm = max(-0.45, (delta_roasted / grist_kg) / 10.0)
-        ph_malts = base_distilled_ph + delta_sauermalz + delta_crystal_norm + delta_roasted_norm
+        # Ogni 1% di malto acidulato (3% acido lattico) abbassa il pH mash di ~0.092 unità
+        ph_malts = ph_malts_raw - (0.092 * pct_sauermalz)
     else:
-        ph_malts = base_distilled_ph
+        ph_malts = 5.72
 
-    # 2. Impatto Acqua (Alcalinità Residua - Kolbach & Palmer)
-    ra_ppm = 50.0  # default tap water
+    # 2. Impatto Acqua (Alcalinità Residua di Kolbach)
+    has_water_profile = False
+    hco3_ppm = 120.0   # default acqua di rete italiana media
+    ca_ppm = 50.0
+    mg_ppm = 10.0
+
     if profilo_acqua:
-        ca = float(getattr(profilo_acqua, "ca", None) or (profilo_acqua.get("ca") if isinstance(profilo_acqua, dict) else 0.0) or 0.0)
-        mg = float(getattr(profilo_acqua, "mg", None) or (profilo_acqua.get("mg") if isinstance(profilo_acqua, dict) else 0.0) or 0.0)
-        hco3 = float(getattr(profilo_acqua, "hco3", None) or (profilo_acqua.get("hco3") if isinstance(profilo_acqua, dict) else 0.0) or 0.0)
-        ra_meq = (hco3 / 61.0) - ((ca / 70.14) + (mg / 85.05))
-        ra_ppm = ra_meq * 50.04
+        ca_v = float(getattr(profilo_acqua, "ca", None) or (profilo_acqua.get("ca") if isinstance(profilo_acqua, dict) else 0.0) or 0.0)
+        mg_v = float(getattr(profilo_acqua, "mg", None) or (profilo_acqua.get("mg") if isinstance(profilo_acqua, dict) else 0.0) or 0.0)
+        hco3_v = float(getattr(profilo_acqua, "hco3", None) or (profilo_acqua.get("hco3") if isinstance(profilo_acqua, dict) else 0.0) or 0.0)
+        if ca_v > 0 or mg_v > 0 or hco3_v > 0:
+            has_water_profile = True
+            ca_ppm, mg_ppm, hco3_ppm = ca_v, mg_v, hco3_v
 
-    # Ogni 50 ppm di RA sposta il pH del mosto di circa +0.082 unità
-    delta_water = (ra_ppm / 50.0) * 0.082
-    ph_stimato = round(max(4.6, min(6.3, ph_malts + delta_water)), 2)
+    # Alcalinità effettiva a pH mash (~5.4: 90% dei bicarbonati neutralizzati)
+    alk_eff_meq = (hco3_ppm / 61.02) * 0.90
+    ra_meq = alk_eff_meq - ((ca_ppm / 70.14) + (mg_ppm / 85.07))
+    ra_ppm = ra_meq * 50.04  # equivalente in mg/L CaCO3
 
-    if 5.2 <= ph_stimato <= 5.55:
-        stato_ph = "Ottimale (5.2 - 5.5)"
+    # Spostamento pH dell'acqua in base al rapporto reale Litri Mash / kg Grani
+    v_mash_eff = float(vol_mash) if (vol_mash and float(vol_mash) > 0) else (grist_kg * 3.0 if grist_kg > 0 else 15.0)
+    m_grist_eff = grist_kg if grist_kg > 0 else 5.0
+    delta_water = (ra_meq * v_mash_eff) / (m_grist_eff * MASH_BUFFER_MEQ_KG_PH)
+
+    ph_stimato = round(max(4.60, min(6.30, ph_malts + delta_water)), 2)
+
+    if 5.20 <= ph_stimato <= 5.50:
+        stato_key = "ottimale"
+        stato_label = "Ottimale (5.20 - 5.50)"
         colore_badge = "#15803d"
-    elif ph_stimato > 5.55:
-        stato_ph = "Alto (Consigliata acidificazione)"
+        consiglio = (
+            f"pH stimato ({ph_stimato}) già nella finestra enzimatica ideale (5.20–5.50 a 20°C). "
+            "Verifica comunque il pH a +15 min dal mash-in raffreddando il campione a 20°C."
+        )
+    elif ph_stimato > 5.50:
+        stato_key = "alto"
+        stato_label = "Alto (Consigliata acidificazione)"
         colore_badge = "#b45309"
+        consiglio = (
+            f"pH stimato alto ({ph_stimato}): per scendere a 5.35 usa la dose di Acido Lattico in Polvere Puro (g) "
+            f"o Liquido 80% (mL) calcolata qui sopra{' (acqua stimata: imposta il profilo acqua reale per massima precisione)' if not has_water_profile else ''}."
+        )
     else:
-        stato_ph = "Basso"
+        stato_key = "basso"
+        stato_label = "Basso (Valuta tamponamento)"
         colore_badge = "#1d4ed8"
+        consiglio = (
+            f"pH stimato basso ({ph_stimato} < 5.20): non acidificare il mash. Valuta di aggiungere "
+            "Bicarbonato di Sodio (NaHCO₃) o spostare i malti tostati al Mash-Out."
+        )
 
     return {
         "ph_stimato": ph_stimato,
-        "stato": stato_ph,
+        "stato": stato_key,
+        "stato_label": stato_label,
         "colore_badge": colore_badge,
+        "alcalinita_residua": round(ra_ppm, 1),
         "alcalinita_residua_ppm": round(ra_ppm, 1),
+        "ra_meq_l": round(ra_meq, 2),
         "ph_base_malti": round(ph_malts, 2),
+        "delta_acqua": round(delta_water, 3),
+        "grist_kg": round(grist_kg, 2),
+        "hco3_ppm": round(hco3_ppm, 1),
+        "profilo_acqua_impostato": has_water_profile,
+        "consiglio": consiglio,
     }
 
 
-def calcola_dosi_acido(vol_mash, vol_sparge, ph_stimato, ph_target_mash=5.35, ph_target_sparge=5.8):
+def calcola_dosi_acido(
+    vol_mash,
+    vol_sparge,
+    ph_stimato,
+    grist_kg=5.0,
+    hco3_ppm=None,
+    ph_target_mash=5.35,
+    ph_target_sparge=5.55,
+    vol_batch=20.0,
+):
     """
-    Calcola il fabbisogno di acidificazione in mL di Acido Lattico 80% o Acido Fosforico 75%.
+    Calcola la dose stechiometrica esatta per portare il Mash a `ph_target_mash` (default 5.35 a 20°C)
+    e neutralizzare l'alcalinità dell'acqua di Sparge a `ph_target_sparge` (~5.55), in:
+      - Acido Lattico in Polvere Puro (100% anidro, MW 90.08, 10.75 mEq/g a pH 5.35) -> grammi (g)
+      - Acido Lattico in Polvere Alimentare Supportato 60% (6.45 mEq/g) -> grammi (g)
+      - Acido Lattico Liquido 80% (d=1.186 g/mL, 10.20 mEq/mL) -> mL
+      - Acido Fosforico Liquido 75% (d=1.58 g/mL, 11.97 mEq/mL) -> mL
+    Include il controllo sulla soglia gustativa dello ione lattato (~400 ppm).
     """
-    delta_mash = max(0.0, ph_stimato - ph_target_mash)
-    lattico_mash_ml = round(delta_mash * 10.0 * 0.055 * max(1.0, vol_mash), 1) if delta_mash > 0 else 0.0
-    lattico_sparge_ml = round(max(0.0, vol_sparge * 0.12), 1)
+    v_mash = max(0.0, float(vol_mash or 0.0))
+    v_sparge = max(0.0, float(vol_sparge or 0.0))
+    m_grist = float(grist_kg) if (grist_kg and float(grist_kg) > 0) else max(1.0, v_mash / 3.0)
+    hco3 = 120.0 if hco3_ppm is None else max(0.0, float(hco3_ppm))
+    v_batch = max(1.0, float(vol_batch or 20.0))
 
-    fosforico_mash_ml = round(lattico_mash_ml * 0.82, 1)
-    fosforico_sparge_ml = round(lattico_sparge_ml * 0.82, 1)
+    # 1. mEq necessari nel Mash (in funzione del peso grani × buffer 36 mEq/(kg·pH))
+    delta_mash = max(0.0, float(ph_stimato or 5.35) - float(ph_target_mash))
+    meq_mash = delta_mash * m_grist * MASH_BUFFER_MEQ_KG_PH
+
+    # 2. mEq necessari nello Sparge (neutralizzazione bicarbonati HCO3- a pH ~5.55 -> ~88%)
+    # frazione bicarbonati protonati a ph_target_sparge (pKa1 H2CO3 = 6.35)
+    frac_sparge = 1.0 / (1.0 + (10.0 ** (float(ph_target_sparge) - 6.35)))
+    meq_sparge = (hco3 / 61.02) * frac_sparge * v_sparge
+
+    # 3. Conversione esatta in Acido Lattico Polvere Puro (100% — grammi)
+    polvere_mash_g = round(meq_mash / LACTIC_PURE_POWDER_MEQ_G, 2) if meq_mash > 0 else 0.0
+    polvere_sparge_g = round(meq_sparge / LACTIC_PURE_POWDER_MEQ_G, 2) if meq_sparge > 0 else 0.0
+    polvere_totale_g = round(polvere_mash_g + polvere_sparge_g, 2)
+
+    # 4. Equivalente se polvere alimentare supportata al 60% (es. 60% acido lattico + 40% calcio lattato/silice)
+    polvere60_mash_g = round(meq_mash / LACTIC_POWDER_60_MEQ_G, 2) if meq_mash > 0 else 0.0
+    polvere60_sparge_g = round(meq_sparge / LACTIC_POWDER_60_MEQ_G, 2) if meq_sparge > 0 else 0.0
+
+    # 5. Equivalente Acido Lattico Liquido 80% (mL)
+    lattico_mash_ml = round(meq_mash / LACTIC_LIQ_80_MEQ_ML, 1) if meq_mash > 0 else 0.0
+    lattico_sparge_ml = round(meq_sparge / LACTIC_LIQ_80_MEQ_ML, 1) if meq_sparge > 0 else 0.0
+    lattico_totale_ml = round(lattico_mash_ml + lattico_sparge_ml, 1)
+
+    # 6. Equivalente Acido Fosforico Liquido 75% (mL)
+    fosforico_mash_ml = round(meq_mash / PHOSPHORIC_LIQ_75_MEQ_ML, 1) if meq_mash > 0 else 0.0
+    fosforico_sparge_ml = round(meq_sparge / PHOSPHORIC_LIQ_75_MEQ_ML, 1) if meq_sparge > 0 else 0.0
+    fosforico_totale_ml = round(fosforico_mash_ml + fosforico_sparge_ml, 1)
+
+    # 7. Concentrazione stimata di lattato nella birra finita (soglia percettiva ~350-400 ppm)
+    lattato_ppm = int(round((polvere_totale_g * 1000.0) / v_batch))
+    avviso_soglia_lattato = lattato_ppm >= 350
 
     return {
+        "ph_target_mash": ph_target_mash,
+        "meq_mash": round(meq_mash, 1),
+        "meq_sparge": round(meq_sparge, 1),
+        # Acido Lattico in Polvere Puro (100%)
+        "lattico_polvere_mash_g": polvere_mash_g,
+        "lattico_polvere_sparge_g": polvere_sparge_g,
+        "lattico_polvere_totale_g": polvere_totale_g,
+        # Acido Lattico in Polvere 60% (supportato)
+        "lattico_polvere_60_mash_g": polvere60_mash_g,
+        "lattico_polvere_60_sparge_g": polvere60_sparge_g,
+        # Acido Lattico Liquido 80% (doppia chiave per piena retrocompatibilità)
         "lattico_mash_ml": lattico_mash_ml,
         "lattico_sparge_ml": lattico_sparge_ml,
-        "lattico_totale_ml": round(lattico_mash_ml + lattico_sparge_ml, 1),
+        "lattico_totale_ml": lattico_totale_ml,
+        "acido_lattico_mash_ml": lattico_mash_ml,
+        "acido_lattico_sparge_ml": lattico_sparge_ml,
+        # Acido Fosforico 75% (doppia chiave per piena retrocompatibilità)
         "fosforico_mash_ml": fosforico_mash_ml,
         "fosforico_sparge_ml": fosforico_sparge_ml,
-        "fosforico_totale_ml": round(fosforico_mash_ml + fosforico_sparge_ml, 1),
+        "fosforico_totale_ml": fosforico_totale_ml,
+        "acido_fosforico_mash_ml": fosforico_mash_ml,
+        "acido_fosforico_sparge_ml": fosforico_sparge_ml,
+        # Controllo soglia gustativa lattato
+        "lattato_ppm": lattato_ppm,
+        "avviso_soglia_lattato": avviso_soglia_lattato,
     }
 
 
