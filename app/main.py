@@ -238,6 +238,21 @@ def auto_seed_data():
                 if nuovi:
                     db.add_all(nuovi)
                     db.commit()
+            else:
+                # Assicura che i nuovi acidi chiave siano presenti anche sui cataloghi già popolati
+                chiave_acidi = [
+                    {"nome": "Acido Lattico in Polvere Puro (100%)", "categoria": "misc", "misc_type": "Acid", "misc_use": "Mash"},
+                    {"nome": "Acido Lattico in Polvere (60%)", "categoria": "misc", "misc_type": "Acid", "misc_use": "Mash"},
+                    {"nome": "Acido Fosforico 75%", "categoria": "misc", "misc_type": "Acid", "misc_use": "Mash"},
+                ]
+                esistenti_acidi = {
+                    (i.nome or "").strip().lower()
+                    for i in db.query(CatalogoIngrediente.nome).filter(CatalogoIngrediente.categoria == "misc").all()
+                }
+                mancanti = [CatalogoIngrediente(**d) for d in chiave_acidi if d["nome"].lower() not in esistenti_acidi]
+                if mancanti:
+                    db.add_all(mancanti)
+                    db.commit()
         except Exception:
             db.rollback()
         finally:
