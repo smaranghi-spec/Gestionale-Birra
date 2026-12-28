@@ -1,61 +1,76 @@
 {% extends "base.html" %}
-{% block title %}Ricette{% endblock %}
+{% block title %}Ricette — Creazione & Archivio{% endblock %}
 {% block content %}
 
 <style>
 .ricette-layout {
   display: grid;
-  grid-template-columns: 380px 1fr;
-  gap: 24px;
+  grid-template-columns: 430px 1fr;
+  gap: 22px;
   align-items: start;
 }
-.btn-nuova-mobile {
-  display: none;
-}
-@media (max-width: 900px) {
+.btn-nuova-mobile { display: none; }
+@media (max-width: 980px) {
   .ricette-layout {
     display: flex;
     flex-direction: column;
     gap: 16px;
   }
-  .ricette-crea-col {
-    order: 2;
-  }
-  .ricette-lista-col {
-    order: 1;
-    width: 100%;
-  }
-  .card-crea-sticky {
-    position: static !important;
-  }
-  .btn-nuova-mobile {
-    display: inline-flex !important;
-  }
+  .ricette-crea-col { order: 1; width: 100%; }
+  .ricette-lista-col { order: 2; width: 100%; }
+  .card-crea-sticky { position: static !important; max-height: none !important; overflow: visible !important; }
+  .btn-nuova-mobile { display: inline-flex !important; }
 }
-.form-section {
-  border-top: 2px solid var(--amber);
-  padding-top: 14px;
-  margin-top: 18px;
+.card-crea-sticky {
+  position: sticky;
+  top: 14px;
+  max-height: calc(100vh - 30px);
+  overflow-y: auto;
+  border: 1px solid rgba(245, 158, 11, 0.35);
 }
-.form-section:first-child { border-top: none; padding-top: 0; margin-top: 0; }
-.form-section-title {
+.step-block {
+  border-top: 1px solid var(--border);
+  padding-top: 13px;
+  margin-top: 14px;
+}
+.step-block:first-child { border-top: none; padding-top: 0; margin-top: 0; }
+.step-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.step-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 800;
   text-transform: uppercase;
-  letter-spacing: 1px;
+  letter-spacing: 0.7px;
   color: var(--amber);
-  margin-bottom: 12px;
+}
+.step-num {
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: var(--amber);
+  color: #000;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 900;
 }
 .field-group {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
 }
-.field-group .full { grid-column: 1 / -1; }
 .field-wrap label {
   display: block;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 11px;
+  font-weight: 700;
   color: var(--muted);
   margin-bottom: 4px;
   text-transform: uppercase;
@@ -66,10 +81,10 @@
 .field-wrap select,
 .field-wrap textarea {
   width: 100%;
-  background: var(--surface);
+  background: var(--panel);
   border: 1px solid var(--border);
   color: var(--text);
-  border-radius: 6px;
+  border-radius: 7px;
   padding: 8px 10px;
   font-size: 13px;
   transition: border-color .15s;
@@ -80,229 +95,491 @@
   outline: none;
   border-color: var(--amber);
 }
-.field-wrap select option { background: var(--bg); }
-.field-wrap textarea { resize: vertical; min-height: 56px; }
-.preset-pill {
-  display: inline-flex; align-items: center; gap: 4px;
-  font-size: 11px; padding: 2px 8px; border-radius: 10px;
-  background: rgba(245,158,11,.15); color: var(--amber);
-  border: 1px solid rgba(245,158,11,.3);
-  margin-top: 4px;
+.quick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
 }
-.ricetta-card-link { text-decoration: none; }
-.ricetta-card-link .card {
-  padding: 16px 18px;
-  cursor: pointer;
-  transition: border-color .15s, transform .1s;
+.q-chip {
+  background: var(--panel);
   border: 1px solid var(--border);
-  margin-bottom: 0;
+  color: var(--text);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all .15s;
 }
-.ricetta-card-link .card:hover {
+.q-chip:hover, .q-chip.active {
+  background: var(--amber-dim);
+  border-color: var(--amber);
+  color: var(--amber);
+}
+.vol-chip {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  border-radius: 6px;
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all .12s;
+}
+.vol-chip:hover, .vol-chip.active {
+  background: var(--amber);
+  color: #000;
+  border-color: var(--amber);
+}
+.bjcp-preview {
+  display: none;
+  margin-top: 8px;
+  background: rgba(245, 158, 11, 0.07);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  border-radius: 8px;
+  padding: 9px 11px;
+  font-size: 11.5px;
+}
+.bjcp-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-top: 6px;
+  text-align: center;
+}
+.bjcp-cell {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px 4px;
+}
+.bjcp-cell .k { font-size: 9.5px; color: var(--muted); text-transform: uppercase; }
+.bjcp-cell .v { font-size: 11.5px; font-weight: 800; color: var(--text); margin-top: 1px; }
+.water-preview {
+  display: none;
+  margin-top: 6px;
+  background: rgba(88, 166, 255, 0.08);
+  border: 1px solid rgba(88, 166, 255, 0.3);
+  border-radius: 7px;
+  padding: 7px 10px;
+  font-size: 11px;
+  color: var(--text);
+}
+.ricetta-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: border-color .15s, transform .12s;
+  position: relative;
+  overflow: hidden;
+}
+.ricetta-card:hover {
   border-color: var(--amber);
   transform: translateY(-1px);
 }
-.r-stats { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 6px; }
-.r-stat { font-size: 12px; color: var(--muted); }
+.ricetta-color-bar {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 5px;
+}
+.r-kpi-strip {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.r-kpi-pill {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 2px 7px;
+  font-size: 11px;
+  color: var(--text);
+  font-weight: 600;
+}
+.r-card-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(48, 54, 61, 0.6);
+  font-size: 11.5px;
+}
+.filter-chip {
+  padding: 6px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.filter-chip.active {
+  background: var(--amber-dim);
+  border-color: var(--amber);
+  color: var(--amber);
+}
 </style>
 
-<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:20px;flex-wrap:wrap;gap:12px;">
+<!-- HEADER -->
+<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:18px;flex-wrap:wrap;gap:12px;">
   <div>
-    <h1 style="font-size:22px;margin-bottom:4px;">🧪 Ricette</h1>
-    <p style="color:var(--muted);font-size:13px;">{{ ricette|length }} ricett{% if ricette|length == 1 %}a{% else %}e{% endif %} · <a href="/ricette/libreria" style="color:var(--amber);font-weight:600;">📚 Libreria Ricette Predefinite (17)</a> · <a href="/catalogo/ingredienti" style="color:var(--amber);">📦 Catalogo ingredienti</a> · <a href="/importa/beerxml" style="color:var(--amber);">📥 Importa BeerXML</a></p>
+    <h1 style="font-size:22px;margin-bottom:4px;">🧪 Studio Ricette</h1>
+    <p style="color:var(--muted);font-size:13px;margin:0;">
+      <strong>{{ ricette|length }}</strong> ricett{% if ricette|length == 1 %}a{% else %}e{% endif %} in archivio ·
+      <a href="/ricette/libreria" style="color:var(--amber);font-weight:600;">📚 Libreria Predefinite</a> ·
+      <a href="/importa/beerxml" style="color:var(--amber);">📥 Importa BeerXML</a> ·
+      <a href="/diagnostica?tab=ricette" style="color:var(--blue);">🩺 Audit Ricette</a>
+    </p>
   </div>
   <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-    <button type="button" class="btn btn-primary btn-nuova-mobile" onclick="vaiACreaRicetta()">
-      ➕ Nuova Ricetta
-    </button>
-    <a href="/ricette/libreria" class="btn btn-secondary" style="border-color:var(--amber);color:var(--amber);background:rgba(245,158,11,0.08);">
-      <span>📚</span> Sfoglia Libreria Ricette
-    </a>
+    <button type="button" class="btn btn-primary btn-nuova-mobile" onclick="vaiACreaRicetta()">➕ Crea Ricetta</button>
+    <a href="/ricette/libreria" class="btn btn-ghost btn-sm" style="border-color:var(--amber);color:var(--amber);">📚 Libreria Ricette</a>
+    <a href="/importa/beerxml" class="btn btn-ghost btn-sm">📥 BeerXML</a>
   </div>
 </div>
 
+{% if msg %}
+<div class="alert alert-amber" style="margin-bottom:16px;">ℹ️ {{ msg }}</div>
+{% endif %}
+
 <div class="ricette-layout">
 
-  <!-- ── PANNELLO CREA ───────────────────────────────────────── -->
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+  <!-- COLONNA SINISTRA: CREATORE GUIDATO RICETTA                             -->
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
   <div class="ricette-crea-col">
-    <div class="card card-crea-sticky" id="pannello-crea" style="position:sticky;top:16px;">
-      <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px;">
-        <span style="font-size:18px;">➕</span>
-        <span style="font-size:15px;font-weight:700;color:var(--text);">Nuova ricetta</span>
+    <div class="card card-crea-sticky" id="pannello-crea">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span style="font-size:18px;">✨</span>
+          <span style="font-size:16px;font-weight:800;color:var(--text);">Crea Nuova Ricetta</span>
+        </div>
+        <button type="button" onclick="resetFormRicetta()" title="Ripristina campi" style="background:none;border:none;color:var(--muted);font-size:11.5px;cursor:pointer;">↺ Reset</button>
+      </div>
+
+      <!-- AVVIO RAPIDO 1-CLICK (ARCHETIPI STILE) -->
+      <div style="background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:9px 10px;margin-bottom:14px;">
+        <div style="font-size:10.5px;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:6px;">
+          ⚡ Avvio Rapido (Pre-compila Stile, Mash e Acqua)
+        </div>
+        <div class="quick-chips">
+          <button type="button" class="q-chip" onclick="applicaArchetipo('ipa', this)">🍺 IPA / APA</button>
+          <button type="button" class="q-chip" onclick="applicaArchetipo('pils', this)">🏆 Pilsner</button>
+          <button type="button" class="q-chip" onclick="applicaArchetipo('weizen', this)">🌾 Weizen</button>
+          <button type="button" class="q-chip" onclick="applicaArchetipo('stout', this)">🖤 Stout</button>
+          <button type="button" class="q-chip" onclick="applicaArchetipo('amber', this)">🟠 Amber / Bitter</button>
+          <button type="button" class="q-chip" onclick="applicaArchetipo('saison', this)">🇧🇪 Saison</button>
+        </div>
       </div>
 
       <form method="post" action="/ricette/html" id="form-nuova">
         <input type="hidden" name="versione" value="1">
 
-        <!-- SEZIONE: BASE -->
-        <div class="form-section">
-          <div class="form-section-title">Informazioni base</div>
-          <div style="display:flex;flex-direction:column;gap:10px;">
-            <div class="field-wrap full">
-              <label>Nome ricetta <span class="req">*</span></label>
-              <input type="text" name="nome" placeholder="es. Weizen Estiva 2025" required autofocus>
+        <!-- STEP 1: IDENTITÀ & CLONAZIONE OPZIONALE -->
+        <div class="step-block">
+          <div class="step-head">
+            <span class="step-badge"><span class="step-num">1</span> Identità Ricetta</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:9px;">
+            <div class="field-wrap">
+              <label>Nome Ricetta <span class="req">*</span></label>
+              <input type="text" name="nome" id="inp-nome-ricetta" placeholder="es. American IPA Citra 2026" required oninput="aggiornaRiepilogoCrea()">
             </div>
-            <div class="field-wrap full">
-              <label>Codice Ricetta (opzionale)</label>
-              <input type="text" name="codice" placeholder="Auto: RIC-001, RIC-002...">
+
+            {% if ricette %}
+            <div class="field-wrap">
+              <label>📋 Parti da zero o clona ingredienti esistenti</label>
+              <select name="clona_da_id" id="sel-clona-da" onchange="onClonaSelezionata(this)">
+                <option value="0">✨ Ricetta nuova da zero</option>
+                {% for r in ricette %}
+                <option value="{{ r.id }}"
+                        data-nome="{{ r.nome }}"
+                        data-stile="{{ r.stile_id or 0 }}"
+                        data-vol="{{ r.volume_target_litri or 20 }}"
+                        data-eff="{{ r.efficienza or 75 }}"
+                        data-tipo="{{ r.tipo or 'All Grain' }}"
+                        data-ing="{{ r.ingredienti|length }}">
+                  📋 Clona: {{ r.nome }} ({{ r.volume_target_litri or 20 }}L · {{ r.ingredienti|length }} ingr.)
+                </option>
+                {% endfor %}
+              </select>
+              <div id="clona-hint" style="display:none;font-size:11px;color:var(--green);margin-top:4px;"></div>
             </div>
-            <div class="field-group">
-              <div class="field-wrap">
-                <label>Tipo</label>
-                <select name="tipo">
-                  <option value="All Grain">All Grain</option>
-                  <option value="BIAB">BIAB</option>
-                  <option value="Partial Mash">Partial Mash</option>
-                  <option value="Extract">Extract</option>
-                </select>
-              </div>
-              <div class="field-wrap">
-                <label>Stile BJCP</label>
-                <select name="stile_id">
-                  <option value="0">— Nessuno —</option>
-                  {% for s in stili %}
-                  <option value="{{ s.id }}">{{ s.nome }}{% if s.linea_guida %} ({{ s.linea_guida }}){% endif %}</option>
-                  {% endfor %}
-                </select>
-              </div>
-            </div>
+            {% endif %}
           </div>
         </div>
 
-        <!-- SEZIONE: VOLUMI -->
-        <div class="form-section">
-          <div class="form-section-title">Volumi & Efficienza</div>
+        <!-- STEP 2: IMPIANTO, VOLUME & EFFICIENZA -->
+        <div class="step-block">
+          <div class="step-head">
+            <span class="step-badge"><span class="step-num">2</span> Impianto, Volume &amp; Efficienza</span>
+            <a href="/impianto" style="font-size:10.5px;color:var(--muted);text-decoration:none;">⚙️ Gestisci →</a>
+          </div>
+
+          {% if profili_impianto %}
+          <div class="field-wrap" style="margin-bottom:9px;">
+            <label>Profilo Impianto (auto-compila L ed Eff.%)</label>
+            <select name="profilo_birrificio_id" id="sel-impianto" onchange="applicaProfiloImpianto(this)">
+              <option value="0">— Impostazione manuale —</option>
+              {% for pi in profili_impianto %}
+              <option value="{{ pi.id }}"
+                      data-vol="{{ pi.volume_batch_default or 20 }}"
+                      data-eff="{{ pi.efficienza_default or 75 }}"
+                      {% if profilo_principale and pi.id == profilo_principale.id %}selected{% endif %}>
+                {% if pi.is_principale %}⭐ {% endif %}{{ pi.nome }} ({{ pi.volume_batch_default or 20 }}L · Eff. {{ pi.efficienza_default or 75 }}%)
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+          {% else %}
+          <input type="hidden" name="profilo_birrificio_id" value="0">
+          {% endif %}
+
+          <!-- Chip volumi rapidi -->
+          <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px;align-items:center;">
+            <span style="font-size:10.5px;color:var(--muted);margin-right:2px;">Litri rapidi:</span>
+            {% for v_opt in [10, 20, 25, 35, 50, 100] %}
+            <button type="button" class="vol-chip" onclick="setVolumeRapido({{ v_opt }}, this)">{{ v_opt }}L</button>
+            {% endfor %}
+          </div>
+
           <div class="field-group">
             <div class="field-wrap">
               <label>Volume target (L)</label>
-              <input type="number" name="volume_target_litri" step="0.5" value="20" min="1" max="1000">
+              <input type="number" name="volume_target_litri" id="inp-vol" step="0.5"
+                     value="{{ profilo_principale.volume_batch_default if (profilo_principale and profilo_principale.volume_batch_default) else 20 }}"
+                     min="1" max="2000" oninput="aggiornaRiepilogoCrea()">
             </div>
             <div class="field-wrap">
               <label>Efficienza (%)</label>
-              <input type="number" name="efficienza" step="0.5" value="75" min="1" max="100">
+              <input type="number" name="efficienza" id="inp-eff" step="0.5"
+                     value="{{ profilo_principale.efficienza_default if (profilo_principale and profilo_principale.efficienza_default) else 75 }}"
+                     min="30" max="100" oninput="aggiornaRiepilogoCrea()">
+            </div>
+          </div>
+
+          <div class="field-wrap" style="margin-top:8px;">
+            <label>Metodo di Produzione</label>
+            <select name="tipo" id="sel-tipo" onchange="aggiornaRiepilogoCrea()">
+              <option value="All Grain">🌾 All Grain (Tradizionale / All-in-One)</option>
+              <option value="BIAB">🛍️ BIAB (Brew In A Bag — Full Volume)</option>
+              <option value="Partial Mash">⚖️ Partial Mash (Misto)</option>
+              <option value="Extract">🍯 Estratto (E+G / Kit)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- STEP 3: STILE BJCP CON RICERCA LIVE & ANTEPRIMA TARGET -->
+        <div class="step-block">
+          <div class="step-head">
+            <span class="step-badge"><span class="step-num">3</span> Stile BJCP &amp; Target</span>
+          </div>
+
+          <div class="field-wrap" style="margin-bottom:6px;">
+            <input type="text" id="search-stile-input" placeholder="🔍 Filtra stile BJCP (es. IPA, Pilsner, Weiss, Stout, Tripel…)" oninput="filtraStiliSelect(this.value)" style="font-size:12px;padding:6px 10px;">
+          </div>
+
+          <div class="field-wrap">
+            <select name="stile_id" id="sel-stile" onchange="onStileChanged(this)">
+              <option value="0">— Nessuno stile (Ricetta Libera) —</option>
+              {% for s in stili %}
+              <option value="{{ s.id }}"
+                      data-nome="{{ s.nome }}"
+                      data-og-min="{{ s.og_min or '' }}" data-og-max="{{ s.og_max or '' }}"
+                      data-abv-min="{{ s.abv_min or '' }}" data-abv-max="{{ s.abv_max or '' }}"
+                      data-ibu-min="{{ s.ibu_min or '' }}" data-ibu-max="{{ s.ibu_max or '' }}"
+                      data-ebc-min="{{ s.ebc_min or '' }}" data-ebc-max="{{ s.ebc_max or '' }}">
+                {{ s.nome }}{% if s.linea_guida %} ({{ s.linea_guida }}){% endif %}
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <!-- Anteprima Live Parametri BJCP dello stile selezionato -->
+          <div id="bjcp-preview-box" class="bjcp-preview">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <div style="display:flex;align-items:center;gap:6px;">
+                <span id="bjcp-swatch" style="width:14px;height:14px;border-radius:4px;border:1px solid rgba(255,255,255,0.25);display:inline-block;background:#f59e0b;"></span>
+                <strong id="bjcp-title" style="color:var(--amber);font-size:12px;">Target BJCP</strong>
+              </div>
+              <button type="button" onclick="autoSuggerisciProfiliPerStile()" style="background:var(--amber);color:#000;border:none;border-radius:5px;padding:3px 8px;font-size:10.5px;font-weight:800;cursor:pointer;">
+                ✨ Auto-imposta Acqua &amp; Mash
+              </button>
+            </div>
+            <div class="bjcp-grid">
+              <div class="bjcp-cell"><div class="k">OG</div><div class="v" id="bjcp-og">—</div></div>
+              <div class="bjcp-cell"><div class="k">ABV %</div><div class="v" id="bjcp-abv">—</div></div>
+              <div class="bjcp-cell"><div class="k">IBU</div><div class="v" id="bjcp-ibu">—</div></div>
+              <div class="bjcp-cell"><div class="k">EBC</div><div class="v" id="bjcp-ebc">—</div></div>
             </div>
           </div>
         </div>
 
-        <!-- SEZIONE: PROFILI OPZIONALI -->
-        <div class="form-section">
-          <div class="form-section-title">Profili opzionali</div>
-          <div style="display:flex;flex-direction:column;gap:10px;">
+        <!-- STEP 4: ACQUA & AMMOSTAMENTO -->
+        <div class="step-block">
+          <div class="step-head">
+            <span class="step-badge"><span class="step-num">4</span> Acqua &amp; Ammostamento</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:9px;">
             <div class="field-wrap">
-              <label>💧 Profilo acqua</label>
-              <select name="profilo_acqua_preset_id" id="sel-acqua" onchange="showAcquaPill(this)">
-                <option value="0">— Nessuno (imposta dopo) —</option>
+              <label>💧 Profilo Acqua</label>
+              <select name="profilo_acqua_preset_id" id="sel-acqua" onchange="onAcquaChanged(this)">
+                <option value="0">— Nessuno (configura nella ricetta) —</option>
                 {% for p in profili_preset %}
-                <option value="{{ p.id }}" data-citta="{{ p.citta or '' }}">{{ p.nome }}{% if p.citta %} — {{ p.citta }}{% endif %}</option>
+                <option value="{{ p.id }}"
+                        data-ca="{{ p.ca or 0 }}" data-mg="{{ p.mg or 0 }}"
+                        data-cl="{{ p.cl or 0 }}" data-so4="{{ p.so4 or 0 }}"
+                        data-hco3="{{ p.hco3 or 0 }}" data-citta="{{ p.citta or '' }}">
+                  {{ p.nome }}{% if p.citta %} — {{ p.citta }}{% endif %}
+                </option>
                 {% endfor %}
               </select>
-              <div id="acqua-pill" style="display:none;" class="preset-pill">💧 <span id="acqua-pill-text"></span></div>
+              <div id="water-preview-box" class="water-preview"></div>
             </div>
+
             <div class="field-wrap">
-              <label>🌡️ Profilo ammostamento</label>
-              <select name="tipo_mash" id="sel-mash" onchange="showMashPill(this)">
+              <label>🌡️ Profilo Ammostamento (Mash)</label>
+              <select name="tipo_mash" id="sel-mash" onchange="aggiornaRiepilogoCrea()">
                 <option value="">— Nessuno (imposta dopo) —</option>
                 {% if mash_templates %}
                   {% for t_nome, t_steps in mash_templates.items() %}
-                  <option value="{{ t_nome }}">{{ t_nome }} ({% for s in t_steps %}{{ s.temp_gradi }}°C{% if not loop.last %} → {% endif %}{% endfor %})</option>
+                  <option value="{{ t_nome }}" {% if loop.first %}selected{% endif %}>
+                    {{ t_nome }} ({% for s in t_steps %}{{ s.temp_gradi }}°C{% if not loop.last %}→{% endif %}{% endfor %})
+                  </option>
                   {% endfor %}
-                {% else %}
-                  <option value="Singolo Infuso - Medio (Bilanciato)">Singolo Infuso · 66.5°C × 60m + 76°C</option>
-                  <option value="Singolo Infuso - Bassa Temp (Secco/Attenuato)">Singolo Infuso Bassa Temp · 64.5°C × 75m</option>
-                  <option value="Singolo Infuso - Alta Temp (Corpo Pieno/Dolce)">Singolo Infuso Alta Temp · 68.5°C × 60m</option>
-                  <option value="BIAB (Brew In A Bag)">BIAB · 66°C × 60m + 76°C</option>
-                  <option value="Step Mash - Hochkurz (Lager Tedesche)">Step Mash Hochkurz · 63°C → 72°C → 77°C</option>
-                  <option value="Step Mash - Tradizionale 4 Step (Weizen/Frumento)">Step Weizen 4 Step · 44°C → 52°C → 66°C → 77°C</option>
-                  <option value="Decozione Singola (Pilsner/Bock)">Decozione Singola · 64°C → 72°C → 77°C</option>
-                  <option value="Decozione Doppia (Bavarese)">Decozione Doppia · 50°C → 65°C → 72°C → 77°C</option>
-                  <option value="No-Sparge">No-Sparge · 67°C × 75 min</option>
                 {% endif %}
               </select>
-              <div id="mash-pill" style="display:none;" class="preset-pill">🌡️ <span id="mash-pill-text"></span></div>
             </div>
           </div>
         </div>
 
-        <!-- SEZIONE: NOTE -->
-        <div class="form-section">
-          <div class="form-section-title">Note</div>
-          <div class="field-wrap">
-            <label>Descrizione / note libere</label>
-            <textarea name="note" rows="2" placeholder="Stile, obiettivi, varianti da provare…"></textarea>
+        <!-- OPZIONI AVANZATE COLLASSABILI (CODICE & NOTE) -->
+        <details style="margin-top:12px;border-top:1px solid var(--border);padding-top:10px;">
+          <summary style="cursor:pointer;font-size:12px;font-weight:700;color:var(--muted);">⚙️ Opzioni avanzate (Codice ricetta &amp; Note)</summary>
+          <div style="display:flex;flex-direction:column;gap:9px;margin-top:10px;">
+            <div class="field-wrap">
+              <label>Codice Ricetta (opzionale)</label>
+              <input type="text" name="codice" placeholder="Auto: RIC-001, RIC-002…">
+            </div>
+            <div class="field-wrap">
+              <label>Note / Obiettivi</label>
+              <textarea name="note" rows="2" placeholder="Aromi target, varianti da testare, note sul lievito…"></textarea>
+            </div>
           </div>
+        </details>
+
+        <!-- RIEPILOGO LIVE + CTA -->
+        <div id="crea-summary" style="margin-top:14px;padding:8px 10px;border-radius:7px;background:rgba(63,185,80,0.08);border:1px solid rgba(63,185,80,0.3);font-size:11.5px;color:var(--green);line-height:1.4;">
+          Pronta per creare una ricetta <strong>All Grain · 20 L · Eff. 75%</strong>
         </div>
 
-        <div style="display:flex;gap:8px;margin-top:18px;">
-          <button type="submit" class="btn btn-primary" style="flex:1;">✓ Crea Ricetta</button>
-          <a href="/catalogo/ingredienti" class="btn btn-ghost" target="_blank" title="Sfoglia il catalogo ingredienti in un'altra scheda">📦</a>
-        </div>
-        <p style="font-size:11px;color:var(--muted);margin-top:8px;text-align:center;">
-          Dopo la creazione potrai aggiungere ingredienti e avviare le cotte.
-        </p>
+        <button type="submit" class="btn btn-primary" style="width:100%;margin-top:10px;padding:11px;font-size:14px;font-weight:800;">
+          ✓ Crea e Aggiungi Ingredienti →
+        </button>
       </form>
     </div>
   </div>
 
-  <!-- ── LISTA RICETTE ──────────────────────────────────────── -->
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+  <!-- COLONNA DESTRA: ARCHIVIO RICETTE CON FILTRI, ORDINAMENTO E KPI LIVE   -->
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
   <div class="ricette-lista-col">
     {% if ricette %}
-    <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap;">
-      <input type="text" id="search-ricette" placeholder="🔍 Cerca per nome o stile…"
-        style="flex:1;min-width:200px;" oninput="filterRicette()">
-      <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text);cursor:pointer;background:var(--card);border:1px solid var(--border);padding:7px 12px;border-radius:8px;">
-        <input type="checkbox" id="filter-pronte" onchange="filterRicette()" style="width:auto;">
-        🟢 Solo Pronte da Brassare
-      </label>
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+      <input type="text" id="search-ricette" placeholder="🔍 Cerca ricetta per nome, codice o stile…"
+             style="flex:1;min-width:200px;" oninput="filterRicette()">
+      <select id="sort-ricette" onchange="sortRicette()" style="width:auto;min-width:155px;font-size:12px;padding:8px 10px;">
+        <option value="recenti">🕒 Più recenti</option>
+        <option value="nome">🔤 Nome A–Z</option>
+        <option value="abv">🍺 ABV più alto</option>
+        <option value="ibu">🌿 IBU più alto</option>
+      </select>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button type="button" class="filter-chip active" onclick="setQuickFilter('all', this)">Tutte ({{ ricette|length }})</button>
+        <button type="button" class="filter-chip" onclick="setQuickFilter('pronte', this)">🟢 Pronte da Brassare</button>
+        <button type="button" class="filter-chip" onclick="setQuickFilter('brassate', this)">🍺 Già Brassate</button>
+      </div>
       <span style="font-size:12px;color:var(--muted);" id="count-label">{{ ricette|length }} ricette</span>
     </div>
 
-    <div id="ricette-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;">
-    {% for r in ricette %}
-    {% set fat = fattibilita_map.get(r.id, {}) if fattibilita_map else {} %}
-    <a href="/ricette/{{ r.id }}" class="ricetta-card-link"
-       data-pronta="{{ '1' if fat.get('pronta') else '0' }}"
-       data-search="{{ ((r.codice or '') ~ ' ' ~ r.nome ~ ' ' ~ (r.stile.nome if r.stile else '') ~ ' ' ~ (r.tipo or ''))|lower }}">
-      <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;">
-          <div>
-            {% if r.codice %}
-            <span class="badge badge-gray" style="font-family:monospace;font-size:10px;padding:1px 5px;letter-spacing:0.5px;margin-bottom:3px;display:inline-block;">{{ r.codice }}</span>
+    <div id="ricette-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px;">
+      {% for r in ricette %}
+      {% set fat = fattibilita_map.get(r.id, {}) if fattibilita_map else {} %}
+      {% set st = stats_map.get(r.id, {}) if stats_map else {} %}
+      {% set n_cotte = cotte_count.get(r.id, 0) %}
+      <div class="ricetta-card"
+           data-id="{{ r.id }}"
+           data-nome="{{ r.nome|lower }}"
+           data-abv="{{ st.get('abv') or 0 }}"
+           data-ibu="{{ st.get('ibu') or 0 }}"
+           data-pronta="{{ '1' if fat.get('pronta') else '0' }}"
+           data-brassata="{{ '1' if n_cotte > 0 else '0' }}"
+           data-search="{{ ((r.codice or '') ~ ' ' ~ r.nome ~ ' ' ~ (r.stile.nome if r.stile else '') ~ ' ' ~ (r.tipo or ''))|lower }}">
+
+        <div class="ricetta-color-bar" style="background:{{ st.get('srm_hex') or '#f59e0b' }};"></div>
+
+        <div style="padding-left:6px;">
+          <a href="/ricette/{{ r.id }}" style="text-decoration:none;color:inherit;display:block;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;">
+              <div>
+                {% if r.codice %}
+                <span class="badge badge-gray" style="font-family:monospace;font-size:10px;padding:1px 5px;margin-bottom:3px;">{{ r.codice }}</span>
+                {% endif %}
+                <div style="font-size:15px;font-weight:800;color:var(--text);line-height:1.25;">{{ r.nome }}</div>
+              </div>
+              <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;flex-shrink:0;">
+                {% if fat.get('tot_ing', 0) > 0 %}
+                  {% if fat.get('pronta') %}
+                  <span class="badge badge-green" style="font-size:10px;" title="Ingredienti tutti disponibili in magazzino">🟢 Pronta</span>
+                  {% else %}
+                  <span class="badge badge-amber" style="font-size:10px;" title="Mancano {{ fat.get('n_mancanti') }} ingredienti">🟠 -{{ fat.get('n_mancanti') }}</span>
+                  {% endif %}
+                {% endif %}
+                {% if n_cotte > 0 %}
+                <span class="badge badge-blue" style="font-size:10px;">🍺 {{ n_cotte }}</span>
+                {% endif %}
+              </div>
+            </div>
+
+            {% if r.stile %}
+            <div style="font-size:11.5px;color:var(--amber);margin-top:3px;font-weight:600;">{{ r.stile.nome }}</div>
             {% endif %}
-            <div style="font-size:15px;font-weight:700;color:var(--text);line-height:1.3;">{{ r.nome }}</div>
+
+            <!-- KPI Calcolati (OG / ABV / IBU / EBC) -->
+            <div class="r-kpi-strip">
+              {% if st.get('og') and st.get('og') > 1.0 %}<span class="r-kpi-pill">OG {{ "%.3f"|format(st.get('og')) }}</span>{% endif %}
+              {% if st.get('abv') %}<span class="r-kpi-pill">{{ st.get('abv') }}% ABV</span>{% endif %}
+              {% if st.get('ibu') %}<span class="r-kpi-pill">{{ st.get('ibu') }} IBU</span>{% endif %}
+              {% if st.get('ebc') %}<span class="r-kpi-pill">{{ st.get('ebc') }} EBC</span>{% endif %}
+              <span class="r-kpi-pill" style="color:var(--muted);">🧴 {{ r.volume_target_litri or 20 }}L</span>
+            </div>
+          </a>
+
+          <div class="r-card-actions">
+            <span style="color:var(--muted);">{{ r.tipo or 'AG' }} · {{ r.ingredienti|length }} ingr.</span>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <button type="button" onclick="precompilaClona({{ r.id }})" title="Clona questa ricetta nel form di creazione" style="background:none;border:none;color:var(--amber);font-size:11.5px;font-weight:700;cursor:pointer;padding:0;">📋 Clona</button>
+              <a href="/diagnostica?ricetta_id={{ r.id }}" title="Audit scientifico della ricetta" style="color:var(--blue);text-decoration:none;font-weight:700;">🩺 Audit</a>
+              <a href="/ricette/{{ r.id }}" style="color:var(--text);text-decoration:none;font-weight:700;">Apri →</a>
+            </div>
           </div>
-          <div style="display:flex;gap:4px;flex-shrink:0;margin-left:8px;flex-wrap:wrap;justify-content:flex-end;">
-            {% if fat.get('tot_ing', 0) > 0 %}
-              {% if fat.get('pronta') %}
-              <span class="badge badge-green" style="font-size:10px;" title="Tutti gli ingredienti richiesti sono disponibili in magazzino">🟢 Pronta</span>
-              {% else %}
-              <span class="badge badge-amber" style="font-size:10px;" title="Mancano {{ fat.get('n_mancanti') }} ingredienti in magazzino">🟠 -{{ fat.get('n_mancanti') }} ingr.</span>
-              {% endif %}
-            {% endif %}
-            <span class="badge badge-amber" style="font-size:10px;">{{ r.tipo or 'AG' }}</span>
-            {% set n_cotte = cotte_count.get(r.id, 0) %}
-            {% if n_cotte > 0 %}
-            <span class="badge badge-green" style="font-size:10px;">{{ n_cotte }} cott{% if n_cotte == 1 %}a{% else %}e{% endif %}</span>
-            {% endif %}
-          </div>
         </div>
-        {% if r.stile %}
-        <div style="font-size:11px;color:var(--amber);margin-bottom:6px;font-weight:600;">{{ r.stile.nome }}</div>
-        {% endif %}
-        <div class="r-stats">
-          <span class="r-stat">🧴 {{ r.volume_target_litri or 20 }} L</span>
-          <span class="r-stat">⚡ {{ r.efficienza or 75 }}%</span>
-          {% if r.ingredienti %}
-          <span class="r-stat">🌾 {{ r.ingredienti|length }} ingr.</span>
-          {% endif %}
-          <span class="r-stat">v{{ r.versione or 1 }}</span>
-        </div>
-        {% if r.note %}
-        <div style="font-size:11px;color:var(--muted);margin-top:6px;line-height:1.4;border-top:1px solid var(--border);padding-top:6px;">
-          {{ r.note[:100] }}{% if r.note|length > 100 %}…{% endif %}
-        </div>
-        {% endif %}
       </div>
-    </a>
-    {% endfor %}
+      {% endfor %}
     </div>
 
     <div id="no-results" style="display:none;" class="card empty">
@@ -311,68 +588,301 @@
     </div>
 
     {% else %}
-    <div class="card empty" style="text-align:center;padding:40px 24px;">
-      <div class="empty-icon" style="font-size:40px;margin-bottom:12px;">🧪</div>
-      <div style="font-size:18px;font-weight:600;color:var(--text);margin-bottom:8px;">Nessuna ricetta ancora</div>
-      <p style="color:var(--muted);">Compila il form a sinistra per creare la prima ricetta, oppure importa un file BeerXML.</p>
-      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px;">
-        <a href="/importa/beerxml" class="btn btn-ghost">📥 Importa BeerXML</a>
-        <a href="/catalogo/ingredienti" class="btn btn-ghost">📦 Sfoglia catalogo</a>
+    <div class="card empty" style="text-align:center;padding:44px 24px;">
+      <div class="empty-icon" style="font-size:42px;margin-bottom:10px;">🧪</div>
+      <div style="font-size:18px;font-weight:700;color:var(--text);margin-bottom:8px;">Crea la tua prima ricetta!</div>
+      <p style="color:var(--muted);max-width:420px;margin:0 auto 16px;">
+        Usa gli <strong>archetipi rapidi</strong> a sinistra per impostare stile, acqua e mash in un clic, oppure importa una ricetta dalla libreria o via BeerXML.
+      </p>
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+        <a href="/ricette/libreria" class="btn btn-primary btn-sm">📚 Apri Libreria Ricette</a>
+        <a href="/importa/beerxml" class="btn btn-ghost btn-sm">📥 Importa BeerXML</a>
       </div>
     </div>
     {% endif %}
   </div>
 
-</div><!-- /ricette-layout -->
+</div>
 
 <script>
+// ── SALVA COPIA COMPLETA DELLE OPZIONI STILE PER IL FILTRO RAPIDO ───────────
+const ALL_STYLE_OPTIONS = Array.from(document.querySelectorAll('#sel-stile option')).map(o => ({
+  value: o.value,
+  text: o.textContent,
+  dataset: { ...o.dataset }
+}));
+
+function filtraStiliSelect(query) {
+  const q = (query || '').trim().toLowerCase();
+  const sel = document.getElementById('sel-stile');
+  const currentVal = sel.value;
+  sel.innerHTML = '';
+  ALL_STYLE_OPTIONS.forEach(opt => {
+    if (opt.value === '0' || !q || opt.text.toLowerCase().includes(q)) {
+      const el = document.createElement('option');
+      el.value = opt.value;
+      el.textContent = opt.text;
+      Object.entries(opt.dataset).forEach(([k, v]) => el.dataset[k] = v);
+      sel.appendChild(el);
+    }
+  });
+  if (Array.from(sel.options).some(o => o.value === currentVal)) {
+    sel.value = currentVal;
+  } else if (sel.options.length === 2 && q.length >= 2) {
+    sel.selectedIndex = 1;
+    onStileChanged(sel);
+  }
+}
+
+function ebcToHexApprox(ebc) {
+  const e = Number(ebc || 12);
+  if (e < 8) return '#f6e05e';
+  if (e < 16) return '#ecc94b';
+  if (e < 28) return '#d69e2e';
+  if (e < 45) return '#b7521e';
+  if (e < 70) return '#6b2c12';
+  return '#1a110b';
+}
+
+function onStileChanged(sel) {
+  const opt = sel.options[sel.selectedIndex];
+  const box = document.getElementById('bjcp-preview-box');
+  if (!opt || opt.value === '0') {
+    if (box) box.style.display = 'none';
+    aggiornaRiepilogoCrea();
+    return;
+  }
+  const d = opt.dataset;
+  document.getElementById('bjcp-title').textContent = 'Target BJCP · ' + (d.nome || opt.textContent);
+  document.getElementById('bjcp-og').textContent = (d.ogMin && d.ogMax) ? `${d.ogMin}–${d.ogMax}` : '—';
+  document.getElementById('bjcp-abv').textContent = (d.abvMin && d.abvMax) ? `${d.abvMin}–${d.abvMax}%` : '—';
+  document.getElementById('bjcp-ibu').textContent = (d.ibuMin !== '' && d.ibuMax !== '') ? `${d.ibuMin}–${d.ibuMax}` : '—';
+  document.getElementById('bjcp-ebc').textContent = (d.ebcMin !== '' && d.ebcMax !== '') ? `${d.ebcMin}–${d.ebcMax}` : '—';
+  const ebcMid = (Number(d.ebcMin || 12) + Number(d.ebcMax || 18)) / 2;
+  document.getElementById('bjcp-swatch').style.background = ebcToHexApprox(ebcMid);
+  if (box) box.style.display = 'block';
+  aggiornaRiepilogoCrea();
+}
+
+function selezionaOpzionePerParole(selectId, keywords) {
+  const sel = document.getElementById(selectId);
+  if (!sel) return false;
+  for (const kw of keywords) {
+    const kLow = kw.toLowerCase();
+    for (const opt of sel.options) {
+      if (opt.value && opt.value !== '0' && opt.textContent.toLowerCase().includes(kLow)) {
+        sel.value = opt.value;
+        sel.dispatchEvent(new Event('change'));
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+function autoSuggerisciProfiliPerStile() {
+  const sel = document.getElementById('sel-stile');
+  const txt = (sel.options[sel.selectedIndex]?.textContent || '').toLowerCase();
+  if (txt.includes('weizen') || txt.includes('weiss') || txt.includes('wheat') || txt.includes('wit')) {
+    selezionaOpzionePerParole('sel-mash', ['weizen', '4 step', 'medio']);
+    selezionaOpzionePerParole('sel-acqua', ['monaco', 'munich', 'bilanciat', 'morbida', 'weizen']);
+  } else if (txt.includes('pils') || txt.includes('helles') || txt.includes('lager') || txt.includes('kölsch')) {
+    selezionaOpzionePerParole('sel-mash', ['hochkurz', 'decozione', 'bassa temp']);
+    selezionaOpzionePerParole('sel-acqua', ['pilsen', 'boemia', 'dolce', 'lager']);
+  } else if (txt.includes('ipa') || txt.includes('apa') || txt.includes('pale ale')) {
+    selezionaOpzionePerParole('sel-mash', ['bassa temp', 'secco', 'medio']);
+    selezionaOpzionePerParole('sel-acqua', ['burton', 'ipa', 'luppol', 'amaro', 'pale']);
+  } else if (txt.includes('stout') || txt.includes('porter') || txt.includes('bock')) {
+    selezionaOpzionePerParole('sel-mash', ['alta temp', 'corpo pieno', 'medio']);
+    selezionaOpzionePerParole('sel-acqua', ['dublino', 'dublin', 'londra', 'london', 'scur', 'stout']);
+  } else if (txt.includes('saison') || txt.includes('belg') || txt.includes('tripel')) {
+    selezionaOpzionePerParole('sel-mash', ['bassa temp', 'secco', 'hochkurz']);
+    selezionaOpzionePerParole('sel-acqua', ['anversa', 'belg', 'bilanciat']);
+  } else {
+    selezionaOpzionePerParole('sel-mash', ['medio', 'bilanciato']);
+  }
+}
+
+function applicaArchetipo(arch, btnEl) {
+  document.querySelectorAll('.q-chip').forEach(b => b.classList.remove('active'));
+  if (btnEl) btnEl.classList.add('active');
+  document.getElementById('search-stile-input').value = '';
+  filtraStiliSelect('');
+
+  const map = {
+    ipa:    { stile: ['american ipa', 'ipa', 'american pale ale'], mash: ['bassa temp', 'medio'], acqua: ['burton', 'ipa', 'luppol'], hint: 'American IPA' },
+    pils:   { stile: ['german pils', 'czech', 'pilsner', 'helles'], mash: ['hochkurz', 'bassa temp'], acqua: ['pilsen', 'boemia', 'dolce'], hint: 'Pilsner' },
+    weizen: { stile: ['weissbier', 'weizen', 'witbier'], mash: ['weizen', '4 step'], acqua: ['monaco', 'munich', 'bilanciat'], hint: 'Weissbier' },
+    stout:  { stile: ['irish stout', 'dry stout', 'stout', 'porter'], mash: ['alta temp', 'medio'], acqua: ['dublino', 'dublin', 'londra', 'stout'], hint: 'Dry Stout' },
+    amber:  { stile: ['amber ale', 'bitter', 'red ale', 'pale ale'], mash: ['medio', 'bilanciato'], acqua: ['londra', 'london', 'bilanciat', 'ambr'], hint: 'Amber Ale' },
+    saison: { stile: ['saison', 'tripel', 'belgian'], mash: ['bassa temp', 'secco'], acqua: ['belg', 'bilanciat'], hint: 'Saison' }
+  };
+  const cfg = map[arch];
+  if (!cfg) return;
+
+  selezionaOpzionePerParole('sel-stile', cfg.stile);
+  selezionaOpzionePerParole('sel-mash', cfg.mash);
+  selezionaOpzionePerParole('sel-acqua', cfg.acqua);
+
+  const inpNome = document.getElementById('inp-nome-ricetta');
+  if (inpNome && !inpNome.value.trim()) {
+    inpNome.placeholder = `es. ${cfg.hint} #1`;
+    inpNome.focus();
+  }
+  aggiornaRiepilogoCrea();
+}
+
+function applicaProfiloImpianto(sel) {
+  const opt = sel.options[sel.selectedIndex];
+  if (!opt || opt.value === '0') return;
+  if (opt.dataset.vol) document.getElementById('inp-vol').value = opt.dataset.vol;
+  if (opt.dataset.eff) document.getElementById('inp-eff').value = opt.dataset.eff;
+  aggiornaRiepilogoCrea();
+}
+
+function setVolumeRapido(litri, btnEl) {
+  document.getElementById('inp-vol').value = litri;
+  document.querySelectorAll('.vol-chip').forEach(b => b.classList.remove('active'));
+  if (btnEl) btnEl.classList.add('active');
+  aggiornaRiepilogoCrea();
+}
+
+function onAcquaChanged(sel) {
+  const opt = sel.options[sel.selectedIndex];
+  const box = document.getElementById('water-preview-box');
+  if (!opt || opt.value === '0') {
+    if (box) box.style.display = 'none';
+    aggiornaRiepilogoCrea();
+    return;
+  }
+  const ca = Number(opt.dataset.ca || 0), mg = Number(opt.dataset.mg || 0);
+  const cl = Number(opt.dataset.cl || 0), so4 = Number(opt.dataset.so4 || 0);
+  const hco3 = Number(opt.dataset.hco3 || 0);
+  const ratio = cl > 0 ? (so4 / cl).toFixed(1) : (so4 > 0 ? '∞' : '1.0');
+  const profil = (cl > 0 && so4 / cl >= 1.8) ? '🌿 Luppolato/Secco' : ((cl > 0 && so4 / cl <= 0.7) ? '🌾 Maltoso/Morbido' : '⚖️ Bilanciato');
+  box.innerHTML = `Ca <b>${ca}</b> · Mg <b>${mg}</b> · Cl <b>${cl}</b> · SO₄ <b>${so4}</b> · HCO₃ <b>${hco3}</b> ppm &nbsp;|&nbsp; SO₄:Cl = <b>${ratio}</b> (${profil})`;
+  box.style.display = 'block';
+  aggiornaRiepilogoCrea();
+}
+
+function onClonaSelezionata(sel) {
+  const opt = sel.options[sel.selectedIndex];
+  const hint = document.getElementById('clona-hint');
+  if (!opt || opt.value === '0') {
+    if (hint) hint.style.display = 'none';
+    aggiornaRiepilogoCrea();
+    return;
+  }
+  const inpNome = document.getElementById('inp-nome-ricetta');
+  if (inpNome && !inpNome.value.trim()) {
+    inpNome.value = (opt.dataset.nome || 'Ricetta') + ' v2';
+  }
+  if (opt.dataset.stile && opt.dataset.stile !== '0') {
+    const selS = document.getElementById('sel-stile');
+    if (selS) { selS.value = opt.dataset.stile; onStileChanged(selS); }
+  }
+  if (opt.dataset.tipo) {
+    const selT = document.getElementById('sel-tipo');
+    if (selT) selT.value = opt.dataset.tipo;
+  }
+  if (hint) {
+    hint.textContent = `✓ Verranno copiati e riscalati automaticamente ${opt.dataset.ing} ingredienti (da ${opt.dataset.vol}L al volume scelto).`;
+    hint.style.display = 'block';
+  }
+  aggiornaRiepilogoCrea();
+}
+
+function precompilaClona(ricId) {
+  const sel = document.getElementById('sel-clona-da');
+  if (sel) {
+    sel.value = String(ricId);
+    onClonaSelezionata(sel);
+  }
+  vaiACreaRicetta();
+}
+
+function aggiornaRiepilogoCrea() {
+  const sum = document.getElementById('crea-summary');
+  if (!sum) return;
+  const nome = (document.getElementById('inp-nome-ricetta')?.value || '').trim();
+  const vol = document.getElementById('inp-vol')?.value || '20';
+  const eff = document.getElementById('inp-eff')?.value || '75';
+  const tipo = document.getElementById('sel-tipo')?.value || 'All Grain';
+  const selStile = document.getElementById('sel-stile');
+  const stileNome = selStile && selStile.value !== '0' ? selStile.options[selStile.selectedIndex].dataset.nome : '';
+  const clonaSel = document.getElementById('sel-clona-da');
+  const isClone = clonaSel && clonaSel.value !== '0';
+
+  sum.innerHTML =
+    `${isClone ? '📋 <strong>Clonazione + Riscalatura:</strong> ' : '✨ '}` +
+    `${nome ? '<strong>' + nome + '</strong> · ' : ''}` +
+    `${tipo} · <strong>${vol} L</strong> · Eff. <strong>${eff}%</strong>` +
+    `${stileNome ? ' · Stile: <strong>' + stileNome + '</strong>' : ''}`;
+}
+
+function resetFormRicetta() {
+  document.getElementById('form-nuova')?.reset();
+  document.querySelectorAll('.q-chip, .vol-chip').forEach(b => b.classList.remove('active'));
+  document.getElementById('bjcp-preview-box').style.display = 'none';
+  document.getElementById('water-preview-box').style.display = 'none';
+  const hint = document.getElementById('clona-hint');
+  if (hint) hint.style.display = 'none';
+  aggiornaRiepilogoCrea();
+}
+
+// ── FILTRI E ORDINAMENTO LISTA RICETTE ──────────────────────────────────────
+let activeQuickFilter = 'all';
+
+function setQuickFilter(mode, btnEl) {
+  activeQuickFilter = mode;
+  document.querySelectorAll('.filter-chip').forEach(b => b.classList.remove('active'));
+  if (btnEl) btnEl.classList.add('active');
+  filterRicette();
+}
+
 function filterRicette() {
-  const q = (document.getElementById('search-ricette')?.value || '').toLowerCase();
-  const soloPronte = document.getElementById('filter-pronte')?.checked || false;
-  const cards = document.querySelectorAll('.ricetta-card-link');
+  const q = (document.getElementById('search-ricette')?.value || '').trim().toLowerCase();
+  const cards = document.querySelectorAll('#ricette-grid .ricetta-card');
   let visible = 0;
   cards.forEach(c => {
-    const matchText = !q || c.dataset.search.includes(q);
-    const matchPronta = !soloPronte || c.dataset.pronta === '1';
-    const match = matchText && matchPronta;
-    c.style.display = match ? '' : 'none';
-    if (match) visible++;
+    const matchText = !q || (c.dataset.search || '').includes(q);
+    const matchFilter = activeQuickFilter === 'all'
+      || (activeQuickFilter === 'pronte' && c.dataset.pronta === '1')
+      || (activeQuickFilter === 'brassate' && c.dataset.brassata === '1');
+    const ok = matchText && matchFilter;
+    c.style.display = ok ? 'flex' : 'none';
+    if (ok) visible++;
   });
-  document.getElementById('no-results').style.display = visible === 0 ? 'block' : 'none';
+  const noRes = document.getElementById('no-results');
+  if (noRes) noRes.style.display = visible === 0 ? 'block' : 'none';
   const lbl = document.getElementById('count-label');
   if (lbl) lbl.textContent = visible + ' ricett' + (visible === 1 ? 'a' : 'e');
 }
 
-function showAcquaPill(sel) {
-  const pill = document.getElementById('acqua-pill');
-  const txt = document.getElementById('acqua-pill-text');
-  if (sel.value && sel.value !== '0') {
-    txt.textContent = sel.options[sel.selectedIndex].text;
-    pill.style.display = 'inline-flex';
-  } else {
-    pill.style.display = 'none';
-  }
-}
-
-function showMashPill(sel) {
-  const pill = document.getElementById('mash-pill');
-  const txt = document.getElementById('mash-pill-text');
-  if (sel.value) {
-    txt.textContent = sel.options[sel.selectedIndex].text;
-    pill.style.display = 'inline-flex';
-  } else {
-    pill.style.display = 'none';
-  }
+function sortRicette() {
+  const grid = document.getElementById('ricette-grid');
+  if (!grid) return;
+  const mode = document.getElementById('sort-ricette')?.value || 'recenti';
+  const cards = Array.from(grid.querySelectorAll('.ricetta-card'));
+  cards.sort((a, b) => {
+    if (mode === 'nome') return (a.dataset.nome || '').localeCompare(b.dataset.nome || '');
+    if (mode === 'abv') return parseFloat(b.dataset.abv || 0) - parseFloat(a.dataset.abv || 0);
+    if (mode === 'ibu') return parseFloat(b.dataset.ibu || 0) - parseFloat(a.dataset.ibu || 0);
+    return parseInt(b.dataset.id || 0, 10) - parseInt(a.dataset.id || 0, 10);
+  });
+  cards.forEach(c => grid.appendChild(c));
 }
 
 function vaiACreaRicetta() {
   const el = document.getElementById('pannello-crea');
   if (el) {
     el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    const inputNome = el.querySelector("input[name='nome']");
-    if (inputNome) setTimeout(() => inputNome.focus(), 300);
+    const inputNome = document.getElementById('inp-nome-ricetta');
+    if (inputNome) setTimeout(() => inputNome.focus(), 250);
   }
 }
+
+document.addEventListener('DOMContentLoaded', aggiornaRiepilogoCrea);
 </script>
 
 {% endblock %}

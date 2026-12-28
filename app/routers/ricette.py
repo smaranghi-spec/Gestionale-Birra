@@ -166,10 +166,16 @@ def redirect_ricette():
 
 
 @router.get("/ricette/html", response_class=HTMLResponse)
-def lista_ricette(request: Request, db: Session = Depends(get_db)):
-    ricette = db.query(Ricetta).all()
+def lista_ricette(request: Request, msg: str = "", db: Session = Depends(get_db)):
+    ricette = db.query(Ricetta).order_by(Ricetta.id.desc()).all()
     stili = db.query(Stile).order_by(Stile.linea_guida, Stile.nome).all()
     profili_preset = db.query(ProfiloAcquaPreset).order_by(ProfiloAcquaPreset.nome).all()
+    profili_impianto = (
+        db.query(ProfiloBirrificio)
+        .order_by(ProfiloBirrificio.is_principale.desc(), ProfiloBirrificio.id.asc())
+        .all()
+    )
+    profilo_principale = next((p for p in profili_impianto if p.is_principale), (profili_impianto[0] if profili_impianto else None))
     inv_items = db.query(InventarioItem).all()
 
     counts_q = (
@@ -180,19 +186,37 @@ def lista_ricette(request: Request, db: Session = Depends(get_db)):
     cotte_count = {rid: cnt for rid, cnt in counts_q if rid is not None}
 
     fattibilita_map = {}
+    stats_map = {}
     for r in ricette:
-        fattibilita_map[r.id] = _calcola_fattibilita_ricetta(r.ingredienti or [], inv_items)
+        ings = r.ingredienti or []
+        fattibilita_map[r.id] = _calcola_fattibilita_ricetta(ings, inv_items)
+        try:
+            st = calcola_stats(r, ings)
+            stats_map[r.id] = {
+                "og": st.get("og"),
+                "abv": st.get("abv"),
+                "ibu": st.get("ibu"),
+                "ebc": st.get("ebc"),
+                "srm_hex": srm_to_hex(st.get("srm") or 0),
+            }
+        except Exception:
+            stats_map[r.id] = {"og": None, "abv": None, "ibu": None, "ebc": None, "srm_hex": "#f59e0b"}
 
     return templates.TemplateResponse(
         request,
         "ricette.html",
         {
             "request": request,
+            "session": request.session,
+            "msg": msg,
             "ricette": ricette,
             "stili": stili,
             "profili_preset": profili_preset,
+            "profili_impianto": profili_impianto,
+            "profilo_principale": profilo_principale,
             "cotte_count": cotte_count,
             "fattibilita_map": fattibilita_map,
+            "stats_map": stats_map,
             "mash_templates": MASH_TEMPLATES,
         },
     )
@@ -205,27 +229,62 @@ def crea_ricetta(
     tipo: str = Form(...),
     volume_target_litri: float = Form(...),
     efficienza: float = Form(...),
-    versione: int = Form(...),
+    versione: int = Form(1),
     stile_id: int = Form(0),
     note: str = Form(""),
     profilo_acqua_preset_id: int = Form(0),
+    profilo_birrificio_id: int = Form(0),
     tipo_mash: str = Form(""),
+    clona_da_id: int = Form(0),
     db: Session = Depends(get_db),
 ):
     import json as _json
     c_codice = codice.strip().upper() if codice and codice.strip() else genera_prossimo_codice_ricetta(db)
+    src_ric = db.query(Ricetta).filter(Ricetta.id == clona_da_id).first() if clona_da_id else None
+
     r = Ricetta(
         codice=c_codice,
-        nome=nome,
+        nome=nome.strip(),
         tipo=tipo,
         volume_target_litri=volume_target_litri,
         efficienza=efficienza,
         versione=versione,
-        stile_id=stile_id if stile_id != 0 else None,
-        note=note or None,
+        stile_id=(stile_id if stile_id != 0 else (src_ric.stile_id if src_ric else None)),
+        profilo_birrificio_id=profilo_birrificio_id if profilo_birrificio_id != 0 else (src_ric.profilo_birrificio_id if src_ric else None),
+        note=(note.strip() or (src_ric.note if src_ric else None)),
     )
     db.add(r)
     db.flush()
+
+    # Se richiesta clonazione da una ricetta esistente, copia e riscala automaticamente gli ingredienti
+    if src_ric:
+        vol_src = float(src_ric.volume_target_litri or 20.0)
+        fattore_scala = (float(volume_target_litri) / vol_src) if vol_src > 0 else 1.0
+        for ing in (src_ric.ingredienti or []):
+            cat_l = (ing.categoria or "").lower()
+            new_qty = round(float(ing.quantita or 0.0) * fattore_scala, 3) if cat_l != "yeast" else float(ing.quantita or 1.0)
+            db.add(IngredienteRicetta(
+                ricetta_id=r.id,
+                codice_ingrediente=ing.codice_ingrediente,
+                nome=ing.nome,
+                categoria=ing.categoria,
+                quantita=new_qty,
+                unita=ing.unita,
+                note=ing.note,
+                time_min=ing.time_min,
+                prezzo_unitario=ing.prezzo_unitario,
+                fermentable_type=ing.fermentable_type,
+                yield_percent=ing.yield_percent,
+                color_srm=ing.color_srm,
+                alpha_acid=ing.alpha_acid,
+                hop_use=ing.hop_use,
+                hop_form=ing.hop_form,
+                attenuation=ing.attenuation,
+                yeast_type=ing.yeast_type,
+                yeast_form=ing.yeast_form,
+                misc_type=ing.misc_type,
+                misc_use=ing.misc_use,
+            ))
 
     if profilo_acqua_preset_id:
         preset = db.query(ProfiloAcquaPreset).filter(ProfiloAcquaPreset.id == profilo_acqua_preset_id).first()
@@ -237,6 +296,12 @@ def crea_ricetta(
                 cl=preset.cl, so4=preset.so4, hco3=preset.hco3,
             )
             db.add(pa)
+    elif src_ric and src_ric.profilo_acqua:
+        spa = src_ric.profilo_acqua
+        db.add(ProfiloAcqua(
+            ricetta_id=r.id, nome=spa.nome,
+            ca=spa.ca, mg=spa.mg, na=spa.na, cl=spa.cl, so4=spa.so4, hco3=spa.hco3,
+        ))
 
     if tipo_mash:
         t_steps = get_template_steps(tipo_mash)
@@ -248,6 +313,12 @@ def crea_ricetta(
                 steps_json=_json.dumps(t_steps, ensure_ascii=False),
             )
             db.add(pm)
+    elif src_ric and src_ric.profilo_mash:
+        db.add(ProfiloAmmostamento(
+            ricetta_id=r.id,
+            nome=src_ric.profilo_mash.nome,
+            steps_json=src_ric.profilo_mash.steps_json,
+        ))
 
     try:
         db.commit()
