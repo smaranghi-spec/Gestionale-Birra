@@ -35,6 +35,24 @@ select.form-input { appearance: none; }
 .alert-warn { background: rgba(251,191,36,.1); border: 1px solid #fbbf24; color: #fbbf24; padding: .6rem 1rem; border-radius: 6px; font-size: .83rem; margin-bottom: 1rem; }
 .section-title { font-size: 1.3rem; font-weight: 700; color: var(--text); margin: 0 0 1.2rem; display: flex; align-items: center; gap: .6rem; }
 .empty-state { text-align: center; padding: 3rem 1rem; color: var(--muted); }
+.socio-header { display:grid; grid-template-columns:36px 1fr 160px 130px 110px 90px; gap:.6rem; padding:.3rem .8rem; font-size:.7rem; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; margin-bottom:.3rem; }
+@media(max-width:768px) {
+  .soci-grid { grid-template-columns: 1fr; gap: 16px; }
+  .soci-grid > div:first-child { order: 2; }
+  .soci-grid > div:last-child { order: 1; }
+  .socio-header { display: none !important; }
+  .socio-row {
+    grid-template-columns: 40px 1fr !important;
+    gap: 8px 12px;
+    padding: 14px;
+    border-radius: 10px;
+    margin-bottom: 10px;
+  }
+  .socio-contatti, .socio-ruolo, .socio-quota { grid-column: 1 / -1; display:flex; justify-content:space-between; align-items:center; gap:8px; padding-top:6px; border-top:1px solid rgba(48,54,61,.35); font-size:13px !important; }
+  .socio-actions { grid-column: 1 / -1; flex-direction: row !important; gap: 8px !important; padding-top: 8px; border-top: 1px solid var(--border); }
+  .socio-actions .btn-sm-amber, .socio-actions .btn-sm-ghost { flex: 1; text-align: center; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; }
+  .socio-actions form { flex: 1; }
+}
 </style>
 
 <div class="section-title">👥 Registro Soci</div>
@@ -114,7 +132,7 @@ select.form-input { appearance: none; }
 
     {% if soci %}
     <!-- Header colonne -->
-    <div style="display:grid;grid-template-columns:36px 1fr 160px 130px 110px 90px;gap:.6rem;padding:.3rem .8rem;font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.3rem">
+    <div class="socio-header">
       <div></div><div>Socio</div><div>Contatti</div><div>Ruolo</div><div>Quota {{ anno_corrente }}</div><div>Azioni</div>
     </div>
 
@@ -125,20 +143,21 @@ select.form-input { appearance: none; }
       <!-- Nome + stato -->
       <div>
         <div class="socio-nome">{{ s.nome }} {{ s.cognome or '' }}</div>
-        <div style="display:flex;align-items:center;gap:.4rem;margin-top:.2rem">
+        <div style="display:flex;align-items:center;gap:.4rem;margin-top:.2rem;flex-wrap:wrap;">
           <span class="stato-badge stato-{{ s.stato_socio }}">{{ s.stato_socio }}</span>
           {% if s.anno_iscrizione %}<span style="font-size:.7rem;color:var(--muted)">dal {{ s.anno_iscrizione }}</span>{% endif %}
         </div>
       </div>
       <!-- Contatti -->
-      <div>
+      <div class="socio-contatti">
         {% if s.email %}<div style="font-size:.75rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ s.email }}</div>{% endif %}
         {% if s.telefono %}<div style="font-size:.75rem;color:var(--muted)">{{ s.telefono }}</div>{% endif %}
+        {% if not s.email and not s.telefono %}<div style="font-size:.75rem;color:var(--muted)">—</div>{% endif %}
       </div>
       <!-- Ruolo -->
-      <div style="font-size:.78rem;color:var(--muted)">{{ s.ruolo_interno or '—' }}</div>
+      <div class="socio-ruolo" style="font-size:.78rem;color:var(--muted)">{{ s.ruolo_interno or '—' }}</div>
       <!-- Quota -->
-      <div>
+      <div class="socio-quota">
         {% if s.stato_socio == 'attivo' %}
           {% if s.quota_versata %}
           <span class="quota-ok">✓ Versata</span>
@@ -151,7 +170,7 @@ select.form-input { appearance: none; }
         {% endif %}
       </div>
       <!-- Azioni -->
-      <div style="display:flex;gap:.3rem;flex-direction:column">
+      <div class="socio-actions" style="display:flex;gap:.3rem;flex-direction:column">
         <a href="/soci/{{ s.id }}" class="btn-sm-amber">Dettaglio</a>
         {% if s.stato_socio == 'attivo' and not s.quota_versata %}
         <form method="post" action="/soci/{{ s.id }}/quota" style="margin:0">

@@ -164,7 +164,7 @@
       .stat-box .value { font-size: 22px; }
       .stat-box .label { font-size: 10px; }
 
-      /* Tables with horizontal touch scroll */
+      /* Tables with horizontal touch scroll (fallback for wide analytical tables) */
       .card:has(> table), .card:has(> .tbl), .table-responsive, .table-wrap, .table-scroll-wrap {
         overflow-x: auto !important;
         -webkit-overflow-scrolling: touch !important;
@@ -173,6 +173,100 @@
       table.tbl, table { min-width: 520px; font-size: 12px; }
       .tbl th, .tbl td { padding: 8px 8px; }
 
+      /* Mobile Card Tables (.tbl-cards): zero horizontal scroll, native card stack */
+      table.tbl.tbl-cards {
+        min-width: 0 !important;
+        width: 100% !important;
+        display: block;
+      }
+      table.tbl.tbl-cards thead { display: none; }
+      table.tbl.tbl-cards tbody {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 10px;
+      }
+      table.tbl.tbl-cards tr {
+        display: flex;
+        flex-direction: column;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 12px 14px;
+        gap: 2px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.22);
+      }
+      table.tbl.tbl-cards tr:hover { background: var(--panel); }
+      table.tbl.tbl-cards td {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        padding: 5px 0 !important;
+        border-bottom: 1px solid rgba(48,54,61,.35);
+        text-align: right;
+        font-size: 13px;
+        width: 100% !important;
+      }
+      table.tbl.tbl-cards td:last-child { border-bottom: none; }
+      table.tbl.tbl-cards td[data-label]::before {
+        content: attr(data-label);
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: .3px;
+        text-align: left;
+        flex-shrink: 0;
+      }
+      table.tbl.tbl-cards td.mc-title {
+        order: -2;
+        display: block;
+        text-align: left;
+        padding: 0 0 8px !important;
+        margin-bottom: 2px;
+        border-bottom: 1px solid var(--border);
+        font-size: 15px;
+      }
+      table.tbl.tbl-cards td.mc-title::before { display: none; }
+      table.tbl.tbl-cards td.mc-actions {
+        order: 99;
+        display: flex;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 10px 0 0 !important;
+        margin-top: 4px;
+        border-top: 1px solid var(--border);
+        border-bottom: none;
+        text-align: left;
+      }
+      table.tbl.tbl-cards td.mc-actions::before { display: none; }
+      table.tbl.tbl-cards td.mc-actions > div {
+        width: 100%;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 6px !important;
+      }
+      table.tbl.tbl-cards td.mc-actions .btn {
+        min-height: 38px;
+        padding: 6px 12px;
+        font-size: 13px;
+      }
+      table.tbl.tbl-cards td.mc-actions input[type="number"] {
+        min-height: 38px !important;
+        width: 72px !important;
+        font-size: 16px !important;
+        text-align: center;
+      }
+      table.tbl.tbl-cards td.mc-hide { display: none !important; }
+      table.tbl.tbl-cards td.mc-stack {
+        flex-direction: column;
+        align-items: stretch;
+        text-align: left;
+        gap: 6px;
+      }
+
       /* Auto-collapse desktop multi-column layouts into single column on mobile */
       [style*="grid-template-columns:1fr 360px"],
       [style*="grid-template-columns: 1fr 360px"],
@@ -180,6 +274,8 @@
       [style*="grid-template-columns: 1fr 340px"],
       [style*="grid-template-columns:1fr 380px"],
       [style*="grid-template-columns: 1fr 380px"],
+      [style*="grid-template-columns:1fr 320px"],
+      [style*="grid-template-columns: 1fr 320px"],
       [style*="grid-template-columns:1fr 300px"],
       [style*="grid-template-columns: 1fr 300px"],
       [style*="grid-template-columns:2fr 1fr 1fr"],
@@ -644,6 +740,21 @@ document.addEventListener('submit', (ev) => {
   const f = ev.target;
   if (f && f.getAttribute) saasBloccaSeLimite(ev, f.getAttribute('action'));
 }, true);
+
+// ── Mobile Card Tables: auto-popola data-label da <thead> ──
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('table.tbl-cards').forEach(tbl => {
+    const headers = Array.from(tbl.querySelectorAll('thead th')).map(th => th.textContent.trim());
+    if (!headers.length) return;
+    tbl.querySelectorAll('tbody tr').forEach(tr => {
+      Array.from(tr.children).forEach((td, idx) => {
+        if (!td.hasAttribute('data-label') && !td.classList.contains('mc-title') && !td.classList.contains('mc-actions') && headers[idx]) {
+          td.setAttribute('data-label', headers[idx]);
+        }
+      });
+    });
+  });
+});
 </script>
 
 <div class="page">

@@ -12,21 +12,23 @@
   <div>
     {% if pulizie %}
     <div class="card" style="padding:0;overflow:hidden;">
-      <table class="tbl">
+      <table class="tbl tbl-cards">
         <thead><tr><th>Data</th><th>Tipo</th><th>Luogo</th><th>Operatore</th><th>Detergente</th><th>Note</th><th></th></tr></thead>
         <tbody>
         {% for p in pulizie %}
         <tr>
-          <td style="color:var(--muted);font-size:12px;white-space:nowrap;">{{ p.data }}</td>
-          <td><span class="badge badge-blue">{{ p.tipo_pulizia }}</span></td>
-          <td style="font-weight:500;">{{ p.luogo }}</td>
-          <td>{{ p.operatore or '—' }}</td>
-          <td style="font-size:12px;color:var(--muted);">{{ p.detergente or '—' }}</td>
-          <td style="font-size:12px;color:var(--muted);max-width:180px;">{{ (p.note or '')[:60] }}</td>
-          <td>
-            <form method="post" action="/pulizie/{{ p.id }}/elimina">
-              <button type="submit" class="btn btn-danger btn-xs" onclick="return confirm('Eliminare?')">✕</button>
+          <td data-label="Data" style="color:var(--muted);font-size:12px;white-space:nowrap;">{{ p.data }}</td>
+          <td data-label="Tipo"><span class="badge badge-blue">{{ p.tipo_pulizia }}</span></td>
+          <td class="mc-title" style="font-weight:700;">{{ p.luogo }}</td>
+          <td data-label="Operatore">{{ p.operatore or '—' }}</td>
+          <td data-label="Detergente" style="font-size:12px;color:var(--muted);">{{ p.detergente or '—' }}</td>
+          <td data-label="Note" style="font-size:12px;color:var(--muted);">{{ (p.note or '—')[:80] }}</td>
+          <td class="mc-actions">
+            <div style="display:flex;gap:4px;">
+            <form method="post" action="/pulizie/{{ p.id }}/elimina" style="margin:0;">
+              <button type="submit" class="btn btn-danger btn-xs" onclick="return confirm('Eliminare?')">✕ Elimina</button>
             </form>
+            </div>
           </td>
         </tr>
         {% endfor %}

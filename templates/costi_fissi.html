@@ -10,7 +10,7 @@
 </div>
 
 <!-- Stats -->
-<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:20px;">
+<div class="grid-3" style="margin-bottom:20px;">
   <div class="card" style="text-align:center;padding:16px;">
     <div style="font-size:26px;font-weight:800;color:var(--amber);">€{{ '%.0f'|format(totale_mensile) }}</div>
     <div style="font-size:12px;color:var(--muted);margin-top:4px;">Totale mensile</div>
@@ -31,7 +31,7 @@
   <div>
     {% if costi %}
     <div class="card" style="padding:0;overflow:hidden;">
-      <table class="tbl">
+      <table class="tbl tbl-cards">
         <thead>
           <tr>
             <th>Categoria</th>
@@ -47,26 +47,28 @@
         {% for c in costi %}
         {% set mensile = (c.importo/12) if c.periodicita=='annuale' else (c.importo*4 if c.periodicita=='per_cotta' else c.importo) %}
         <tr style="{% if not c.attivo %}opacity:.45;{% endif %}">
-          <td>
+          <td data-label="Categoria">
             <span class="badge badge-{% if c.categoria=='energia' %}amber{% elif c.categoria=='personale' %}blue{% elif c.categoria=='affitto' %}green{% else %}gray{% endif %}">
               {{ c.categoria }}
             </span>
           </td>
-          <td style="font-weight:600;">{{ c.descrizione }}</td>
-          <td style="text-align:right;font-weight:700;">€{{ '%.2f'|format(c.importo) }}</td>
-          <td style="color:var(--muted);font-size:12px;">{{ c.periodicita.replace('_',' ') }}</td>
-          <td style="text-align:right;color:var(--amber);font-size:13px;">€{{ '%.2f'|format(mensile) }}</td>
-          <td>
+          <td class="mc-title" style="font-weight:700;">{{ c.descrizione }}</td>
+          <td data-label="Importo" style="text-align:right;font-weight:700;">€{{ '%.2f'|format(c.importo) }}</td>
+          <td data-label="Periodicità" style="color:var(--muted);font-size:12px;">{{ c.periodicita.replace('_',' ') }}</td>
+          <td data-label="≈ Mensile" style="text-align:right;color:var(--amber);font-size:13px;font-weight:700;">€{{ '%.2f'|format(mensile) }}</td>
+          <td data-label="Stato">
             <form method="post" action="/costi-fissi/{{ c.id }}/toggle" style="display:inline;">
               <button type="submit" class="btn btn-ghost btn-xs" title="{{ 'Disattiva' if c.attivo else 'Attiva' }}">
                 {{ '✓ attivo' if c.attivo else '— inattivo' }}
               </button>
             </form>
           </td>
-          <td>
-            <form method="post" action="/costi-fissi/{{ c.id }}/elimina">
-              <button type="submit" class="btn btn-danger btn-xs" onclick="return confirm('Eliminare?')">✕</button>
+          <td class="mc-actions">
+            <div style="display:flex;gap:4px;">
+            <form method="post" action="/costi-fissi/{{ c.id }}/elimina" style="margin:0;">
+              <button type="submit" class="btn btn-danger btn-xs" onclick="return confirm('Eliminare?')">✕ Elimina</button>
             </form>
+            </div>
           </td>
         </tr>
         {% endfor %}

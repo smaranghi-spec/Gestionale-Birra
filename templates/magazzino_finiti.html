@@ -124,7 +124,7 @@
 {% if prodotti %}
 <div class="card" style="padding:0;overflow:hidden;">
   <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;">
-  <table class="tbl">
+  <table class="tbl tbl-cards">
     <thead>
       <tr>
         <th style="width:90px;">SKU</th>
@@ -142,45 +142,47 @@
     <tbody>
     {% for p in prodotti %}
     <tr>
-      <td>
+      <td data-label="SKU">
         {% if p.codice %}
         <span class="badge badge-gray" style="font-family:monospace;font-size:11px;font-weight:700;">{{ p.codice }}</span>
         {% else %}—{% endif %}
       </td>
-      <td><code style="font-size:11px;color:var(--amber);font-weight:700;">{{ p.codice_lotto or '—' }}</code></td>
-      <td>
-        <div style="font-weight:600;">{{ p.nome }}</div>
+      <td data-label="Lotto"><code style="font-size:11px;color:var(--amber);font-weight:700;">{{ p.codice_lotto or '—' }}</code></td>
+      <td class="mc-title">
+        <div style="font-weight:700;">{{ p.nome }}</div>
         {% if p.cotta %}
         <div style="font-size:11px;color:var(--muted);margin-top:2px;">
           ← Cotta: <a href="/cotte/{{ p.cotta.id }}" style="color:var(--amber);text-decoration:none;font-family:monospace;font-weight:600;">{{ p.cotta.codice or p.cotta.nome }}</a>
         </div>
         {% endif %}
       </td>
-      <td>
-        <span class="badge badge-gray">{{ p.tipo_packaging }}</span>
-        <span style="font-size:12px;color:var(--muted);margin-left:4px;">{{ p.formato_ml }}mL</span>
+      <td data-label="Formato">
+        <span>
+          <span class="badge badge-gray">{{ p.tipo_packaging }}</span>
+          <span style="font-size:12px;color:var(--muted);margin-left:4px;">{{ p.formato_ml }}mL</span>
+        </span>
       </td>
-      <td style="text-align:right;font-weight:700;color:{% if p.n_pezzi_disponibili == 0 %}var(--red){% else %}var(--text){% endif %};">
-        {{ p.n_pezzi_disponibili }}
+      <td data-label="Disponibili" style="text-align:right;font-weight:700;color:{% if p.n_pezzi_disponibili == 0 %}var(--red){% else %}var(--text){% endif %};">
+        {{ p.n_pezzi_disponibili }} pz
       </td>
-      <td style="text-align:right;color:var(--muted);font-size:12px;">{{ p.n_pezzi_iniziali }}</td>
-      <td style="text-align:right;color:var(--muted);">{% if p.prezzo_vendita %}€{{ '%.2f'|format(p.prezzo_vendita) }}{% else %}—{% endif %}</td>
-      <td style="font-size:12px;color:var(--muted);">{{ p.data_imbottigliamento or '—' }}</td>
-      <td>
+      <td data-label="Iniziali" style="text-align:right;color:var(--muted);font-size:12px;">{{ p.n_pezzi_iniziali }}</td>
+      <td data-label="Prezzo / pz" style="text-align:right;color:var(--muted);">{% if p.prezzo_vendita %}€{{ '%.2f'|format(p.prezzo_vendita) }}{% else %}—{% endif %}</td>
+      <td data-label="Data imb." style="font-size:12px;color:var(--muted);">{{ p.data_imbottigliamento or '—' }}</td>
+      <td data-label="Stato">
         <span class="badge badge-{% if p.stato == 'disponibile' %}green{% elif p.stato == 'esaurito' %}red{% else %}gray{% endif %}">
           {{ p.stato }}
         </span>
       </td>
-      <td>
+      <td class="mc-actions">
         <div style="display:flex;gap:4px;align-items:center;">
-          <form method="post" action="/magazzino-finiti/{{ p.id }}/scarica" style="display:flex;gap:3px;">
-            <input type="number" name="delta" min="1" max="{{ p.n_pezzi_disponibili }}" placeholder="n" style="width:48px;padding:3px 5px;font-size:12px;">
-            <button type="submit" class="btn btn-ghost btn-xs" title="Scarica pezzi">−</button>
-          </form>
-          <form method="post" action="/magazzino-finiti/{{ p.id }}/elimina">
-            <button type="submit" class="btn btn-danger btn-xs" onclick="return confirm('Eliminare?')">✕</button>
+          <form method="post" action="/magazzino-finiti/{{ p.id }}/scarica" style="display:flex;gap:4px;align-items:center;">
+            <input type="number" inputmode="numeric" name="delta" min="1" max="{{ p.n_pezzi_disponibili }}" placeholder="n" style="width:48px;padding:3px 5px;font-size:12px;">
+            <button type="submit" class="btn btn-ghost btn-xs" title="Scarica pezzi">− Scarica</button>
           </form>
           <a href="/etichetta/{{ p.id }}" target="_blank" class="btn btn-primary btn-xs" title="Stampa Etichetta">🏷️</a>
+          <form method="post" action="/magazzino-finiti/{{ p.id }}/elimina" style="margin:0;">
+            <button type="submit" class="btn btn-danger btn-xs" onclick="return confirm('Eliminare?')">✕</button>
+          </form>
         </div>
       </td>
     </tr>

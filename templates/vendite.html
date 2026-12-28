@@ -17,7 +17,7 @@
 <div style="display:grid;grid-template-columns:1fr 380px;gap:20px;align-items:start;">
 
   <div>
-    <div style="display:flex;gap:8px;margin-bottom:16px;">
+    <div class="scroll-chips" style="display:flex;gap:8px;margin-bottom:16px;">
       <a href="/vendite" class="btn {% if not stato_filtro %}btn-primary{% else %}btn-ghost{% endif %} btn-sm">Tutte</a>
       <a href="/vendite?stato=confermata" class="btn {% if stato_filtro=='confermata' %}btn-primary{% else %}btn-ghost{% endif %} btn-sm">✅ Confermate</a>
       <a href="/vendite?stato=bozza" class="btn {% if stato_filtro=='bozza' %}btn-primary{% else %}btn-ghost{% endif %} btn-sm">📝 Provvisorie {% if n_bozze %}({{ n_bozze }}){% endif %}</a>
@@ -41,35 +41,38 @@
 
     {% if vendite %}
     <div class="card" style="padding:0;overflow:hidden;">
-      <table class="tbl">
+      <table class="tbl tbl-cards">
         <thead><tr><th>Data</th><th>Prodotto</th><th>Cliente</th><th>Qt</th><th>Importo</th><th>Stato</th><th></th></tr></thead>
         <tbody>
         {% for v in vendite %}
         <tr>
-          <td style="color:var(--muted);font-size:12px;">{{ v.data }}</td>
-          <td>
-            <div style="font-weight:600;">{{ v.prodotto }}</div>
-            {% if v.note %}<div style="font-size:11px;color:var(--muted);">{{ v.note[:50] }}</div>{% endif %}
+          <td data-label="Data" style="color:var(--muted);font-size:12px;">{{ v.data }}</td>
+          <td class="mc-title">
+            <div style="font-weight:700;">{{ v.prodotto }}</div>
+            {% if v.note %}<div style="font-size:11px;color:var(--muted);margin-top:2px;">{{ v.note[:60] }}</div>{% endif %}
           </td>
-          <td>{{ v.cliente or '—' }}</td>
-          <td>
-            {% if v.quantita_litri %}{{ v.quantita_litri }} L{% endif %}
-            {% if v.n_bottiglie %}{{ v.n_bottiglie }} bott.{% endif %}
+          <td data-label="Cliente">{{ v.cliente or '—' }}</td>
+          <td data-label="Quantità">
+            <span>
+              {% if v.quantita_litri %}{{ v.quantita_litri }} L{% endif %}
+              {% if v.n_bottiglie %} {{ v.n_bottiglie }} bott.{% endif %}
+              {% if not v.quantita_litri and not v.n_bottiglie %}—{% endif %}
+            </span>
           </td>
-          <td style="font-weight:700;color:var(--amber);">
+          <td data-label="Importo" style="font-weight:700;color:var(--amber);">
             {% if v.prezzo_euro %}€{{ '%.2f'|format(v.prezzo_euro) }}{% else %}—{% endif %}
           </td>
-          <td>
+          <td data-label="Stato">
             {% if (v.stato or 'confermata') == 'bozza' %}<span class="badge badge-amber">📝 Provvisorio</span>{% else %}<span class="badge badge-green">✅ Confermata</span>{% endif %}
           </td>
-          <td>
+          <td class="mc-actions">
             <div style="display:flex;gap:4px;">
             {% if (v.stato or 'confermata') == 'bozza' %}
-            <form method="post" action="/vendite/{{ v.id }}/conferma">
-              <button type="submit" class="btn btn-primary btn-xs" title="Confermare vendita">✔</button>
+            <form method="post" action="/vendite/{{ v.id }}/conferma" style="margin:0;">
+              <button type="submit" class="btn btn-primary btn-xs" title="Confermare vendita">✔ Conferma</button>
             </form>
             {% endif %}
-            <form method="post" action="/vendite/{{ v.id }}/elimina">
+            <form method="post" action="/vendite/{{ v.id }}/elimina" style="margin:0;">
               <button type="submit" class="btn btn-danger btn-xs" onclick="return confirm('Eliminare?')">✕</button>
             </form>
             </div>
@@ -115,10 +118,10 @@
       </div>
       <div class="form-row"><label>Cliente</label><input type="text" name="cliente" placeholder="Nome cliente"></div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-        <div class="form-row"><label>Litri</label><input type="number" name="quantita_litri" id="v-litri" step="0.01" min="0" placeholder="es. 1.65"></div>
-        <div class="form-row"><label>N° bottiglie/fusti</label><input type="number" name="n_bottiglie" id="v-pezzi" step="1" min="0" placeholder="0" oninput="ricalcolaDaLotto()"></div>
+        <div class="form-row"><label>Litri</label><input type="number" inputmode="decimal" name="quantita_litri" id="v-litri" step="0.01" min="0" placeholder="es. 1.65"></div>
+        <div class="form-row"><label>N° bottiglie/fusti</label><input type="number" inputmode="numeric" name="n_bottiglie" id="v-pezzi" step="1" min="0" placeholder="0" oninput="ricalcolaDaLotto()"></div>
       </div>
-      <div class="form-row"><label>Prezzo Totale (€)</label><input type="number" name="prezzo_euro" id="v-prezzo" step="0.01" placeholder="0.00"></div>
+      <div class="form-row"><label>Prezzo Totale (€)</label><input type="number" inputmode="decimal" name="prezzo_euro" id="v-prezzo" step="0.01" placeholder="0.00"></div>
       <div class="form-row"><label>Note</label><textarea name="note" rows="2" placeholder="Note aggiuntive…"></textarea></div>
       <div class="form-row">
         <label style="display:flex;align-items:center;gap:6px;font-weight:400;">

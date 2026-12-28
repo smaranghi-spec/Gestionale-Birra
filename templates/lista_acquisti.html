@@ -75,7 +75,7 @@
   <div class="card-header">
     <div class="card-title">🛍️ Da acquistare ({{ da_fare|length }})</div>
   </div>
-  <table class="tbl">
+  <table class="tbl tbl-cards">
     <thead>
       <tr>
         <th>P</th><th>Prodotto</th><th>Qtà</th><th>Categoria</th><th>Fornitore</th><th>Note</th><th>Azioni</th>
@@ -84,23 +84,23 @@
     <tbody>
       {% for item in da_fare %}
       <tr>
-        <td>
-          {% if item.priorita == 1 %}<span style="color:var(--red)">🔴</span>
-          {% elif item.priorita == 3 %}<span style="color:var(--green)">🟢</span>
-          {% else %}<span style="color:var(--amber)">🟡</span>{% endif %}
+        <td data-label="Priorità">
+          {% if item.priorita == 1 %}<span style="color:var(--red)">🔴 Alta</span>
+          {% elif item.priorita == 3 %}<span style="color:var(--green)">🟢 Bassa</span>
+          {% else %}<span style="color:var(--amber)">🟡 Media</span>{% endif %}
         </td>
-        <td style="font-weight:600;">{{ item.nome }}</td>
-        <td style="color:var(--muted);">{{ item.quantita }} {{ item.unita }}</td>
-        <td><span class="badge badge-gray">{{ item.categoria }}</span></td>
-        <td style="color:var(--muted);">{{ item.fornitore or '—' }}</td>
-        <td style="font-size:12px;color:var(--muted);">{{ item.note or '' }}</td>
-        <td>
+        <td class="mc-title" style="font-weight:700;">{{ item.nome }}</td>
+        <td data-label="Quantità" style="color:var(--text);font-weight:600;">{{ item.quantita }} {{ item.unita }}</td>
+        <td data-label="Categoria"><span class="badge badge-gray">{{ item.categoria }}</span></td>
+        <td data-label="Fornitore" style="color:var(--muted);">{{ item.fornitore or '—' }}</td>
+        <td data-label="Note" style="font-size:12px;color:var(--muted);">{{ item.note or '—' }}</td>
+        <td class="mc-actions">
           <div style="display:flex;gap:4px;">
-            <form method="post" action="/lista-acquisti/{{ item.id }}/completa">
-              <button class="btn btn-success btn-xs" title="Segna come acquistato">✓</button>
+            <form method="post" action="/lista-acquisti/{{ item.id }}/completa" style="margin:0;">
+              <button class="btn btn-success btn-xs" title="Segna come acquistato">✓ Preso</button>
             </form>
             <a href="/prezzi/cerca?q={{ item.nome }}" class="btn btn-ghost btn-xs" title="Cerca prezzi">💹</a>
-            <form method="post" action="/lista-acquisti/{{ item.id }}/elimina">
+            <form method="post" action="/lista-acquisti/{{ item.id }}/elimina" style="margin:0;">
               <button class="btn btn-danger btn-xs" onclick="return confirm('Rimuovere?')">✕</button>
             </form>
           </div>
