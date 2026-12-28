@@ -207,17 +207,149 @@
         .mobile-bottom-nav {
             display: none;
         }
+        button, a, input, select, textarea, .btn {
+            touch-action: manipulation;
+        }
+        input, select, textarea {
+            scroll-margin-top: 96px;
+        }
+        @media (hover: none) and (pointer: coarse) {
+            input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+            select, textarea {
+                font-size: 16px !important;
+            }
+        }
 
         @media (max-width: 768px) {
             body {
-                margin: 10px auto calc(76px + env(safe-area-inset-bottom, 0px));
-                padding: 0 10px;
+                margin: 8px auto calc(76px + env(safe-area-inset-bottom, 0px));
+                padding: 0 8px;
             }
             .card {
                 padding: 14px 12px;
                 border-radius: 10px;
                 margin-bottom: 14px;
             }
+            select[name="stile_id"] {
+                min-width: 0 !important;
+                width: 100%;
+                margin-right: 0;
+                margin-bottom: 8px;
+            }
+            /* Barra Sticky Live ultra-compatta su mobile (~74px invece di 280px!) */
+            #sticky-live-dashboard {
+                padding: 7px 9px !important;
+                gap: 6px !important;
+                border-radius: 10px !important;
+                margin-bottom: 10px !important;
+            }
+            #sticky-live-dashboard .sticky-brand-block {
+                display: none !important;
+            }
+            #sticky-live-dashboard .sticky-gauges-wrap {
+                display: grid !important;
+                grid-template-columns: repeat(5, 1fr) !important;
+                gap: 4px !important;
+                width: 100%;
+            }
+            #sticky-live-dashboard .sticky-gauge {
+                min-width: 0 !important;
+                padding: 4px 5px !important;
+                text-align: center;
+            }
+            #sticky-live-dashboard .sticky-gauge span[id^="sticky-"][id$="-badge"] {
+                display: none !important;
+            }
+            #sticky-live-dashboard .sticky-gauge > div:first-child {
+                justify-content: center !important;
+            }
+            #sticky-live-dashboard .sticky-gauge div[id^="sticky-"][id$="-val"] {
+                font-size: 13px !important;
+                line-height: 1.15;
+            }
+            #sticky-live-dashboard .sticky-quick-actions {
+                width: 100%;
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+                scrollbar-width: none;
+                flex-wrap: nowrap !important;
+                gap: 5px !important;
+            }
+            #sticky-live-dashboard .sticky-quick-actions::-webkit-scrollbar { display: none; }
+            #sticky-live-dashboard .sticky-quick-actions > * {
+                flex-shrink: 0;
+                min-height: 32px;
+                padding: 4px 9px !important;
+                font-size: 11px !important;
+            }
+            #sticky-live-dashboard .sticky-quick-actions kbd { display: none; }
+
+            /* Tabelle ingredienti -> Card Mobile senza scroll orizzontale */
+            .ing-card-tbl {
+                min-width: 0 !important;
+                width: 100% !important;
+                display: block;
+            }
+            .ing-card-tbl thead { display: none; }
+            .ing-card-tbl tbody {
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+                padding: 8px;
+                background: #faf7f2;
+            }
+            .ing-card-tbl tr {
+                display: flex;
+                flex-direction: column;
+                background: #fff;
+                border: 1px solid #e5dcd0;
+                border-radius: 10px;
+                padding: 10px 12px;
+                gap: 6px;
+                box-shadow: 0 1px 4px rgba(90,56,30,0.06);
+            }
+            .ing-card-tbl td {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 6px;
+                padding: 3px 0 !important;
+                border-bottom: none !important;
+                width: 100%;
+                white-space: normal !important;
+                text-align: left !important;
+            }
+            .ing-card-tbl td.ing-drag-cell { display: none !important; }
+            .ing-card-tbl td.ing-edit-cell {
+                background: #fcfaf7;
+                border: 1px solid #ede4d8;
+                border-radius: 8px;
+                padding: 8px !important;
+                display: grid !important;
+                grid-template-columns: 1fr 1fr;
+                gap: 6px;
+            }
+            .ing-card-tbl td.ing-edit-cell .inline-input,
+            .ing-card-tbl td.ing-edit-cell .inline-select,
+            .ing-card-tbl td.ing-edit-cell .inline-note {
+                width: 100% !important;
+                max-width: none !important;
+                margin: 0 !important;
+            }
+            .ing-card-tbl td.ing-edit-cell .inline-note {
+                grid-column: 1 / -1;
+            }
+            .ing-card-tbl td.ing-edit-cell button {
+                grid-column: 1 / -1;
+                min-height: 40px;
+                font-weight: 700;
+            }
+            .ing-card-tbl td.ing-act-cell {
+                justify-content: flex-end;
+                padding-top: 6px !important;
+                border-top: 1px dashed #e5dcd0 !important;
+            }
+
             .toolbar {
                 gap: 6px;
             }
@@ -246,7 +378,7 @@
             .stat-label {
                 font-size: 11px;
             }
-            table {
+            table:not(.ing-card-tbl) {
                 min-width: 520px;
                 font-size: 12px;
             }
@@ -312,7 +444,7 @@
          PUNTO 1: STICKY LIVE PARAMETERS DASHBOARD (CON BARRE BJCP REAL-TIME)
          ═══════════════════════════════════════════════════════════════════════════ -->
     <div id="sticky-live-dashboard" style="position:sticky;top:0;z-index:990;background:rgba(255,253,250,0.95);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid #dfd3c3;border-radius:12px;padding:10px 16px;margin:0 auto 14px auto;max-width:1200px;box-shadow:0 6px 20px rgba(90,56,30,0.10);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
-        <div style="display:flex;align-items:center;gap:10px;min-width:170px;">
+        <div class="sticky-brand-block" style="display:flex;align-items:center;gap:10px;min-width:170px;">
             <div id="sticky-color-swatch" style="width:32px;height:32px;border-radius:8px;background:{{ srm_hex }};border:2px solid rgba(0,0,0,0.2);flex-shrink:0;box-shadow:inset 0 2px 4px rgba(255,255,255,0.3);" title="Colore stimato birra"></div>
             <div>
                 <div style="font-size:13px;font-weight:800;color:#3d2512;line-height:1.2;">{{ ricetta.nome }}</div>
@@ -327,7 +459,7 @@
         </div>
 
         <!-- Mini Gauges OG, FG, ABV, IBU, EBC con progress bar BJCP -->
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:1;justify-content:center;">
+        <div class="sticky-gauges-wrap" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:1;justify-content:center;">
             <!-- OG -->
             <div class="sticky-gauge" style="background:#fff;border:1px solid #e5dcd0;border-radius:8px;padding:5px 10px;min-width:102px;">
                 <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px;">
@@ -400,12 +532,13 @@
         </div>
 
         <!-- Quick Actions -->
-        <div style="display:flex;align-items:center;gap:6px;">
+        <div class="sticky-quick-actions" style="display:flex;align-items:center;gap:6px;">
             <button type="button" onclick="apriSpotlightRapido()" style="background:#2563eb;color:#fff;border:none;padding:6px 11px;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:5px;box-shadow:0 2px 5px rgba(37,99,235,0.25);" title="Ricerca e aggiunta rapida ingrediente (Ctrl+K)">
                 ⚡ <span>+ Ingrediente</span> <kbd style="background:rgba(255,255,255,0.2);padding:1px 4px;border-radius:4px;font-size:10px;">/</kbd>
             </button>
             <a href="#sec-luppoli" style="background:#f0fdf4;color:#166534;border:1px solid #bbf7d0;padding:5px 9px;border-radius:7px;font-size:11px;font-weight:700;text-decoration:none;">🌿 Luppoli</a>
             <a href="#card-volumi-acqua" style="background:#eff6ff;color:#1e40af;border:1px solid #bfdbfe;padding:5px 9px;border-radius:7px;font-size:11px;font-weight:700;text-decoration:none;">💧 Mash</a>
+            <a href="#card-ph-mash" style="background:#fef3c7;color:#92400e;border:1px solid #fde68a;padding:5px 9px;border-radius:7px;font-size:11px;font-weight:700;text-decoration:none;">🧪 pH</a>
         </div>
     </div>
 
@@ -1015,7 +1148,7 @@
             </div>
             {% if grani_list %}
             <div class="table-wrap" style="border:1px solid #eadbc8;border-top:none;border-radius:0 0 8px 8px;">
-                <table style="margin-top:0;">
+                <table class="ing-card-tbl" style="margin-top:0;">
                     <thead>
                         <tr>
                             <th>Malto / Fermentabile</th>
@@ -1044,8 +1177,8 @@
                                 </div>
                                 {% else %}—{% endif %}
                             </td>
-                            <td>
-                                <input class="inline-input" type="number" step="0.001" id="qty-{{ i.id }}" value="{{ i.quantita }}">
+                            <td class="ing-edit-cell">
+                                <input class="inline-input" type="number" inputmode="decimal" step="0.001" id="qty-{{ i.id }}" value="{{ i.quantita }}">
                                 <select class="inline-select" id="unit-{{ i.id }}">
                                     <option value="kg" {% if i.unita == 'kg' %}selected{% endif %}>kg</option>
                                     <option value="g" {% if i.unita == 'g' %}selected{% endif %}>g</option>
@@ -1059,7 +1192,7 @@
                                 <span style="background:#fef3c7;color:#92400e;padding:2px 6px;border-radius:4px;font-weight:600;">Resa {{ i.yield_percent or 75 }}%</span>
                                 <span style="background:#f3f4f6;color:#374151;padding:2px 6px;border-radius:4px;font-weight:600;margin-left:4px;">{{ i.color_srm or 3 }} SRM ({{ ((i.color_srm or 3) * 1.97)|round(1) }} EBC)</span>
                             </td>
-                            <td style="white-space:nowrap;">
+                            <td class="ing-act-cell" style="white-space:nowrap;">
                                 <a href="/ingredienti/{{ i.id }}/modifica" style="font-size:12px;">Modifica</a> ·
                                 <form method="post" action="/ingredienti/{{ i.id }}/elimina" style="display:inline;">
                                     <button type="submit" style="background:#dc2626;padding:4px 8px;font-size:11px;" onclick="return confirm('Eliminare ingrediente?')">✕</button>
@@ -1096,7 +1229,7 @@
 
             {% if luppoli_list %}
             <div class="table-wrap" style="border:1px solid #bbf7d0;border-top:none;border-radius:0 0 8px 8px;">
-                <table style="margin-top:0;" id="tabella-luppoli">
+                <table class="ing-card-tbl" style="margin-top:0;" id="tabella-luppoli">
                     <thead>
                         <tr>
                             <th style="width:28px;text-align:center;" title="Trascina per riordinare">⠿</th>
@@ -1112,7 +1245,7 @@
                         {% set use_low = (i.hop_use or 'Boil')|lower %}
                         {% set hb = stats.hop_breakdown.get(i.id, {}) if stats.hop_breakdown is defined else {} %}
                         <tr class="hop-row-draggable" draggable="true" data-hop-id="{{ i.id }}" data-use="{{ i.hop_use or 'Boil' }}" data-time="{{ i.time_min or 0 }}" style="background:{% if 'dry' in use_low or 'freddo' in use_low %}#faf5ff{% elif 'whirl' in use_low or 'stand' in use_low %}#f0f9ff{% else %}#ffffff{% endif %};cursor:grab;">
-                            <td style="text-align:center;color:#9ca3af;font-size:16px;user-select:none;" title="Trascina riga per spostare">⠿</td>
+                            <td class="ing-drag-cell" style="text-align:center;color:#9ca3af;font-size:16px;user-select:none;" title="Trascina riga per spostare">⠿</td>
                             <td style="white-space:nowrap;">
                                 {% if 'dry' in use_low or 'freddo' in use_low %}
                                     <span style="background:#f3e8ff;color:#6b21a8;border:1px solid #d8b4fe;padding:3px 8px;border-radius:12px;font-size:11px;font-weight:800;">
@@ -1158,8 +1291,8 @@
                                     <span style="font-size:11px;color:#555;display:block;">Dose: <strong id="hop-gl-{{ i.id }}">{{ hb.get('g_l', (i.quantita / (ricetta.volume_target_litri or 20))|round(2)) }}</strong> g/L</span>
                                 {% endif %}
                             </td>
-                            <td>
-                                <input class="inline-input" type="number" step="0.1" id="qty-{{ i.id }}" value="{{ i.quantita }}" style="width:72px;">
+                            <td class="ing-edit-cell">
+                                <input class="inline-input" type="number" inputmode="decimal" step="0.1" id="qty-{{ i.id }}" value="{{ i.quantita }}" style="width:72px;">
                                 <select class="inline-select" id="unit-{{ i.id }}">
                                     <option value="g" {% if i.unita == 'g' %}selected{% endif %}>g</option>
                                     <option value="kg" {% if i.unita == 'kg' %}selected{% endif %}>kg</option>
@@ -1171,12 +1304,12 @@
                                     <option value="Dry Hop" {% if i.hop_use == 'Dry Hop' %}selected{% endif %}>🧊 Dry Hop</option>
                                     <option value="First Wort" {% if i.hop_use == 'First Wort' %}selected{% endif %}>🍯 First Wort</option>
                                 </select>
-                                <input class="inline-input" type="number" id="time-{{ i.id }}" value="{{ i.time_min if i.time_min is not none else 60 }}" placeholder="Min/gg" style="width:65px;" title="Minuti di bollitura/whirlpool o giorni di Dry Hop">
+                                <input class="inline-input" type="number" inputmode="numeric" id="time-{{ i.id }}" value="{{ i.time_min if i.time_min is not none else 60 }}" placeholder="Min/gg" style="width:65px;" title="Minuti di bollitura/whirlpool o giorni di Dry Hop">
                                 <input class="inline-note" type="text" id="note-{{ i.id }}" value="{{ i.note or '' }}" placeholder="es. Giorno 3, 80°C..." style="width:115px;">
                                 <button type="button" onclick="salvaRapido({{ i.id }})">Salva</button>
                                 <span class="small-note" id="save-status-{{ i.id }}"></span>
                             </td>
-                            <td style="white-space:nowrap;">
+                            <td class="ing-act-cell" style="white-space:nowrap;">
                                 <a href="/ingredienti/{{ i.id }}/modifica" style="font-size:12px;">Modifica</a> ·
                                 <form method="post" action="/ingredienti/{{ i.id }}/elimina" style="display:inline;">
                                     <button type="submit" style="background:#dc2626;padding:4px 8px;font-size:11px;" onclick="return confirm('Eliminare luppolo?')">✕</button>
@@ -1193,7 +1326,7 @@
         </div>
 
         <!-- 3. SEZIONE LIEVITI & ADDITIVI / MISC -->
-        <div id="sec-lieviti" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(340px, 1fr));gap:16px;">
+        <div id="sec-lieviti" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(min(100%, 320px), 1fr));gap:16px;">
             <!-- Lieviti -->
             <div>
                 <div style="background:#fff7ed;border:1px solid #fed7aa;padding:8px 14px;border-radius:8px 8px 0 0;font-weight:800;color:#9a3412;font-size:13px;">
@@ -1201,7 +1334,7 @@
                 </div>
                 <div class="table-wrap" style="border:1px solid #fed7aa;border-top:none;border-radius:0 0 8px 8px;">
                     {% if lieviti_list %}
-                    <table style="margin-top:0;">
+                    <table class="ing-card-tbl" style="margin-top:0;">
                         <tbody>
                             {% for i in lieviti_list %}
                             <tr>
@@ -1209,8 +1342,8 @@
                                     <strong>{{ i.nome }}</strong>
                                     <span style="display:block;font-size:11px;color:#9a3412;font-weight:700;">Atten: {{ i.attenuation or 75 }}% · {{ i.yeast_form or 'Secco' }}</span>
                                 </td>
-                                <td>
-                                    <input class="inline-input" type="number" step="0.1" id="qty-{{ i.id }}" value="{{ i.quantita }}" style="width:60px;">
+                                <td class="ing-edit-cell">
+                                    <input class="inline-input" type="number" inputmode="decimal" step="0.1" id="qty-{{ i.id }}" value="{{ i.quantita }}" style="width:60px;">
                                     <select class="inline-select" id="unit-{{ i.id }}">
                                         <option value="pz" {% if i.unita == 'pz' %}selected{% endif %}>pz</option>
                                         <option value="g" {% if i.unita == 'g' %}selected{% endif %}>g</option>
@@ -1220,7 +1353,7 @@
                                     <button type="button" onclick="salvaRapido({{ i.id }})">Salva</button>
                                     <span class="small-note" id="save-status-{{ i.id }}"></span>
                                 </td>
-                                <td style="white-space:nowrap;">
+                                <td class="ing-act-cell" style="white-space:nowrap;">
                                     <a href="/ingredienti/{{ i.id }}/modifica" style="font-size:12px;">Mod</a> ·
                                     <form method="post" action="/ingredienti/{{ i.id }}/elimina" style="display:inline;">
                                         <button type="submit" style="background:#dc2626;padding:3px 7px;font-size:11px;" onclick="return confirm('Eliminare lievito?')">✕</button>
@@ -1243,7 +1376,7 @@
                 </div>
                 <div class="table-wrap" style="border:1px solid #ddd6fe;border-top:none;border-radius:0 0 8px 8px;">
                     {% if misc_list %}
-                    <table style="margin-top:0;">
+                    <table class="ing-card-tbl" style="margin-top:0;">
                         <tbody>
                             {% for i in misc_list %}
                             <tr>
@@ -1251,19 +1384,19 @@
                                     <strong>{{ i.nome }}</strong>
                                     <span style="display:block;font-size:11px;color:#666;">{{ i.time_min or 15 }} min · {{ i.note or '-' }}</span>
                                 </td>
-                                <td>
-                                    <input class="inline-input" type="number" step="0.01" id="qty-{{ i.id }}" value="{{ i.quantita }}" onchange="salvaRapido({{ i.id }})" style="width:66px;">
+                                <td class="ing-edit-cell">
+                                    <input class="inline-input" type="number" inputmode="decimal" step="0.01" id="qty-{{ i.id }}" value="{{ i.quantita }}" onchange="salvaRapido({{ i.id }})" style="width:66px;">
                                     <select class="inline-select" id="unit-{{ i.id }}" onchange="salvaRapido({{ i.id }})">
                                         <option value="g" {% if i.unita == 'g' %}selected{% endif %}>g</option>
                                         <option value="ml" {% if i.unita == 'ml' %}selected{% endif %}>ml</option>
                                         <option value="pz" {% if i.unita == 'pz' %}selected{% endif %}>pz</option>
                                     </select>
-                                    <input class="inline-input" type="number" id="time-{{ i.id }}" value="{{ i.time_min or '' }}" placeholder="Min" style="width:55px;">
+                                    <input class="inline-input" type="number" inputmode="numeric" id="time-{{ i.id }}" value="{{ i.time_min or '' }}" placeholder="Min" style="width:55px;">
                                     <input type="hidden" id="note-{{ i.id }}" value="{{ i.note or '' }}">
                                     <button type="button" onclick="salvaRapido({{ i.id }})">Salva</button>
                                     <span class="small-note" id="save-status-{{ i.id }}"></span>
                                 </td>
-                                <td style="white-space:nowrap;">
+                                <td class="ing-act-cell" style="white-space:nowrap;">
                                     <a href="/ingredienti/{{ i.id }}/modifica" style="font-size:12px;">Mod</a> ·
                                     <form method="post" action="/ingredienti/{{ i.id }}/elimina" style="display:inline;">
                                         <button type="submit" style="background:#dc2626;padding:3px 7px;font-size:11px;" onclick="return confirm('Eliminare additivo?')">✕</button>
@@ -3266,21 +3399,21 @@
             <span class="nav-icon">🏠</span>
             <span>Home</span>
         </a>
-        <a href="/ricette" class="mobile-nav-item active">
-            <span class="nav-icon">📜</span>
+        <a href="/ricette/html" class="mobile-nav-item active">
+            <span class="nav-icon">🧪</span>
             <span>Ricette</span>
         </a>
-        <a href="/ricette/{{ ricetta.id }}/modifica" class="mobile-nav-item">
-            <span class="nav-icon">✏️</span>
-            <span>Modifica</span>
-        </a>
+        <button type="button" class="mobile-nav-item" onclick="apriSpotlightRapido()" style="color:#f59e0b;">
+            <span class="nav-icon" style="background:#f59e0b;color:#000;border-radius:50%;width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:20px;line-height:1;">+</span>
+            <span>Ingrediente</span>
+        </button>
         <a href="/cotte" class="mobile-nav-item">
             <span class="nav-icon">🍺</span>
             <span>Cotte</span>
         </a>
         <a href="/inventario" class="mobile-nav-item">
             <span class="nav-icon">📦</span>
-            <span>Giacenze</span>
+            <span>Magazzino</span>
         </a>
     </nav>
     <script>
@@ -3380,7 +3513,26 @@
                 out.innerHTML = `➜ Mash: <u>${gMash.toFixed(2)} g</u> · Sparge: <u>${gSparge.toFixed(2)} g</u> (Totale: ${gTot.toFixed(2)} g polvere ${purezzaPct}%)`;
             }
         }
-        document.addEventListener("DOMContentLoaded", ricalcolaAcidoPolvereCustom);
+        document.addEventListener("DOMContentLoaded", () => {
+            ricalcolaAcidoPolvereCustom();
+            document.querySelectorAll('input[type="number"]').forEach(el => {
+                if (!el.hasAttribute('inputmode')) {
+                    const st = (el.getAttribute('step') || '');
+                    el.setAttribute('inputmode', (st === 'any' || st.includes('.')) ? 'decimal' : 'numeric');
+                }
+            });
+        });
+        document.addEventListener('paste', (ev) => {
+            const el = ev.target;
+            if (!el || el.tagName !== 'INPUT' || el.type !== 'number') return;
+            const raw = (ev.clipboardData || window.clipboardData)?.getData('text') || '';
+            if (/^\s*-?\d+,\d+\s*$/.test(raw)) {
+                ev.preventDefault();
+                el.value = raw.trim().replace(',', '.');
+                el.dispatchEvent(new Event('input', { bubbles: true }));
+                el.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+        });
     </script>
 </body>
 </html>

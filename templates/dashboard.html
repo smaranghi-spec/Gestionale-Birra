@@ -1,5 +1,16 @@
 {% extends "base.html" %}
 {% block title %}Dashboard Analytics{% endblock %}
+{% block extra_style %}
+.dash-kpi-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:14px; margin-bottom:20px; }
+.dash-charts-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap:16px; margin-bottom:24px; }
+.dash-chart-box { height:300px; position:relative; }
+@media(max-width:768px) {
+  .dash-kpi-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .dash-kpi-grid .card { padding: 14px 10px !important; }
+  .dash-kpi-grid .dash-kpi-val { font-size: 22px !important; }
+  .dash-chart-box { height: 240px; }
+}
+{% endblock %}
 {% block content %}
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -11,30 +22,30 @@
   </div>
 </div>
 
-<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:16px; margin-bottom:24px;">
+<div class="dash-kpi-grid">
   <div class="card" style="padding:20px; text-align:center; border-left:4px solid var(--amber);">
-    <div style="font-size:13px; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">Valore Magazzino</div>
-    <div style="font-size:28px; font-weight:700; color:var(--text);">€ {{ "%.2f"|format(valore_inventario) }}</div>
+    <div style="font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px;">Valore Magazzino</div>
+    <div class="dash-kpi-val" style="font-size:28px; font-weight:700; color:var(--text);">€ {{ "%.2f"|format(valore_inventario) }}</div>
   </div>
   <div class="card" style="padding:20px; text-align:center; border-left:4px solid var(--green);">
-    <div style="font-size:13px; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">Cotte Totali</div>
-    <div style="font-size:28px; font-weight:700; color:var(--text);">{{ totale_cotte }}</div>
+    <div style="font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px;">Cotte Totali</div>
+    <div class="dash-kpi-val" style="font-size:28px; font-weight:700; color:var(--text);">{{ totale_cotte }}</div>
   </div>
 </div>
 
-<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(400px, 1fr)); gap:16px; margin-bottom:24px;">
+<div class="dash-charts-grid">
   <!-- Grafico Vendite -->
-  <div class="card" style="padding:20px;">
-    <h3 style="margin-top:0; margin-bottom:16px; font-size:15px;">📈 Entrate per Mese (Ultimi 6 mesi)</h3>
-    <div style="height:300px; position:relative;">
+  <div class="card" style="padding:18px;">
+    <h3 style="margin-top:0; margin-bottom:14px; font-size:15px;">📈 Entrate per Mese (Ultimi 6 mesi)</h3>
+    <div class="dash-chart-box">
       <canvas id="venditeChart"></canvas>
     </div>
   </div>
   
   <!-- Grafico Stili -->
-  <div class="card" style="padding:20px;">
-    <h3 style="margin-top:0; margin-bottom:16px; font-size:15px;">🍺 Stili più Prodotti</h3>
-    <div style="height:300px; position:relative;">
+  <div class="card" style="padding:18px;">
+    <h3 style="margin-top:0; margin-bottom:14px; font-size:15px;">🍺 Stili più Prodotti</h3>
+    <div class="dash-chart-box">
       <canvas id="stiliChart"></canvas>
     </div>
   </div>
@@ -99,7 +110,7 @@
       maintainAspectRatio: false,
       cutout: '65%',
       plugins: {
-        legend: { position: 'right' }
+        legend: { position: window.innerWidth < 768 ? 'bottom' : 'right' }
       }
     }
   });

@@ -10,9 +10,10 @@
 .degu-row:last-child{border-bottom:none;}
 .badge-purple{background:rgba(168,85,247,0.18);color:#c084fc;border:1px solid rgba(168,85,247,0.3);}
 @media(max-width:768px){
-  .home-hero{padding:18px 16px;margin-bottom:16px;border-radius:12px;}
+  .home-hero{padding:16px 16px;margin-bottom:14px;border-radius:12px;}
   .home-hero::after{display:none;}
-  .quick-link{padding:12px 6px;font-size:11px;border-radius:10px;}
+  .home-hero-actions{display:flex !important;}
+  .quick-link{padding:12px 6px;font-size:11px;border-radius:10px;min-height:66px;}
   .quick-link .qi{font-size:22px;}
   .home-ai-fab{bottom:calc(72px + env(safe-area-inset-bottom, 0px)) !important;width:46px !important;height:46px !important;font-size:18px !important;}
   .home-ai-box{bottom:calc(126px + env(safe-area-inset-bottom, 0px)) !important;width:calc(100vw - 32px) !important;right:16px !important;max-height:55vh !important;}
@@ -29,6 +30,10 @@
     👋 Ciao, <span style="color:var(--amber)">{{ session.nome or session.username or 'Birraio' }}</span>!
   </h1>
   <p style="margin:0;color:var(--muted);">Tutti i moduli di produzione in un unico posto.</p>
+  <div class="home-hero-actions" style="display:none;gap:8px;margin-top:12px;flex-wrap:wrap;">
+    <button type="button" class="btn btn-primary btn-sm" onclick="toggleQuickSheet()" style="flex:1;min-height:42px;">⚡ Lettura SG / Azioni Rapide</button>
+    <a href="/cotte" class="btn btn-ghost btn-sm" style="flex:1;min-height:42px;border-color:var(--amber);color:var(--amber);">🍺 Cotte Attive</a>
+  </div>
   {% if session.ruolo == 'ospite' %}
   <div style="margin-top:10px;padding:6px 12px;background:rgba(248,81,73,.1);border:1px solid var(--red);border-radius:6px;color:var(--red);font-size:12px;display:inline-block;">
     👁 Modalità ospite — sola lettura
