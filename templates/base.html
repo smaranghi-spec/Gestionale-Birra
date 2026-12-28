@@ -103,6 +103,23 @@
     .mobile-menu a:hover, .mobile-menu a:active { background:var(--amber-dim); color:var(--amber); }
     .mobile-section { font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.8px; font-weight:700; padding:14px 18px 6px; background:rgba(255,255,255,.02); }
 
+    /* Zero 300ms double-tap delay & anti-navbar focus overlap */
+    a, button, input, select, textarea, label, .btn, .stab, .tool-tab, .stepper-btn {
+      touch-action: manipulation;
+    }
+    input, select, textarea {
+      scroll-margin-top: 76px;
+    }
+
+    /* Stop iOS Safari auto-zoom on BOTH portrait & landscape touch devices */
+    @media (hover: none) and (pointer: coarse) {
+      input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+      select,
+      textarea {
+        font-size: 16px !important;
+      }
+    }
+
     /* Bottom Navigation Bar (Mobile Only) */
     .mobile-bottom-nav {
       display: none;
@@ -278,6 +295,8 @@
       [style*="grid-template-columns: 1fr 320px"],
       [style*="grid-template-columns:1fr 300px"],
       [style*="grid-template-columns: 1fr 300px"],
+      [style*="grid-template-columns:1fr 1fr 1fr"],
+      [style*="grid-template-columns: 1fr 1fr 1fr"],
       [style*="grid-template-columns:2fr 1fr 1fr"],
       [style*="grid-template-columns: 2fr 1fr 1fr"],
       [style*="grid-template-columns:1fr 1fr 1fr 1fr 1fr"],
@@ -754,6 +773,56 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     });
   });
+
+  // ── Smart Mobile Keyboards (inputmode decimal/numeric + enterkeyhint) ──
+  enhanceMobileInputs(document);
+});
+
+const DECIMAL_NAME_RE = /(litri|kg|ph|og|fg|temp|brix|prezz|import|quantit|qta|qty|delta|alpha|srm|ebc|co2|eff|peso|vol|gram|dose|euro|costo|scont|aliquot|res|atten|capacit)/i;
+function enhanceSingleInput(el) {
+  if (!el || el.tagName !== 'INPUT') return;
+  const t = (el.getAttribute('type') || 'text').toLowerCase();
+  if (t === 'number' && !el.hasAttribute('inputmode')) {
+    const step = (el.getAttribute('step') || '').toLowerCase();
+    const hint = (el.name || '') + ' ' + (el.id || '') + ' ' + (el.placeholder || '');
+    if (step === 'any' || step.includes('.') || (step === '' && DECIMAL_NAME_RE.test(hint))) {
+      el.setAttribute('inputmode', 'decimal');
+    } else {
+      el.setAttribute('inputmode', 'numeric');
+    }
+  }
+  if ((t === 'text' || t === 'search') && !el.hasAttribute('enterkeyhint')) {
+    const n = (el.name || '').toLowerCase();
+    const ph = (el.placeholder || '').toLowerCase();
+    if (n === 'q' || n === 'cerca' || ph.includes('cerca')) {
+      el.setAttribute('enterkeyhint', 'search');
+    }
+  }
+}
+function enhanceMobileInputs(root) {
+  (root || document).querySelectorAll('input').forEach(enhanceSingleInput);
+}
+// Enhance dynamically injected inputs (e.g. nuove righe ordine/ricetta/imbottigliamento)
+document.addEventListener('focusin', (ev) => {
+  const el = ev.target;
+  if (!el || el.tagName !== 'INPUT') return;
+  enhanceSingleInput(el);
+  // Se l'input numerico vale 0 (o 0.0 / 0.00), seleziona il testo per sovrascriverlo subito senza "05"
+  if ((el.type === 'number' || el.inputMode === 'decimal' || el.inputMode === 'numeric') && /^0([.,]0+)?$/.test((el.value || '').trim())) {
+    try { el.select(); } catch(e) {}
+  }
+});
+// Normalizza incolla con virgola italiana ("1,65" -> "1.65") negli input numerici
+document.addEventListener('paste', (ev) => {
+  const el = ev.target;
+  if (!el || el.tagName !== 'INPUT' || el.type !== 'number') return;
+  const raw = (ev.clipboardData || window.clipboardData)?.getData('text') || '';
+  if (/^\s*-?\d+,\d+\s*$/.test(raw)) {
+    ev.preventDefault();
+    el.value = raw.trim().replace(',', '.');
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  }
 });
 </script>
 

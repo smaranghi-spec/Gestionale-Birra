@@ -14,9 +14,34 @@
 .btn-amber { background:var(--amber); color:#000; border:none; border-radius:6px; padding:.5rem 1.5rem; font-weight:700; cursor:pointer; font-size:.9rem; }
 .btn-ghost { background:transparent; border:1px solid var(--border); color:var(--muted); border-radius:6px; padding:.5rem 1rem; font-size:.82rem; cursor:pointer; text-decoration:none; display:inline-block; }
 .btn-ghost:hover { border-color:var(--amber); color:var(--amber); }
-.diff-pos { color:#4ade80; font-size:.75rem; }
-.diff-neg { color:#f87171; font-size:.75rem; }
+.diff-pos { color:#4ade80; font-size:.75rem; font-weight:700; }
+.diff-neg { color:#f87171; font-size:.75rem; font-weight:700; }
 .diff-zero { color:var(--muted); font-size:.75rem; }
+.if-mob-lbl { display:none; font-size:10px; color:var(--muted); text-transform:uppercase; margin-right:6px; }
+.if-save-bar { display:flex; gap:.8rem; margin-top:.8rem; align-items:center; flex-wrap:wrap; }
+@media(max-width:768px) {
+  .if-header-row { display:none !important; }
+  .if-row {
+    grid-template-columns: 1fr auto !important;
+    gap: 8px 10px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .if-nome { grid-column: 1 / -1; }
+  .if-sys { font-size: 13px; color: var(--muted); }
+  .if-unit { display: none; }
+  .if-inp-wrap { grid-column: 1 / -1; display:flex; align-items:center; gap:8px; }
+  .if-inp-wrap .qty-input { flex:1; width:auto !important; text-align:center; font-size:18px !important; font-weight:700; min-height:46px; }
+  .if-diff { justify-self: end; font-size: 13px !important; }
+  .if-mob-lbl { display: inline; }
+  .if-save-bar {
+    position: sticky; bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    background: rgba(18,23,31,0.97); backdrop-filter: blur(10px);
+    padding: 10px 12px; border: 1px solid var(--amber); border-radius: 10px;
+    z-index: 90; box-shadow: 0 -4px 16px rgba(0,0,0,0.45);
+  }
+  .if-save-bar .btn-amber { flex: 1; min-height: 46px; font-size: 15px; }
+}
 </style>
 
 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.2rem;flex-wrap:wrap;gap:.7rem">
@@ -38,26 +63,27 @@
     </div>
     {% for item in cat_items %}
     <div class="if-row">
-      <div>
-        <div style="font-weight:500;color:var(--text)">{{ item.nome }}</div>
-        {% if item.fornitore %}<div style="font-size:.7rem;color:var(--muted)">{{ item.fornitore }}</div>{% endif %}
+      <div class="if-nome">
+        <div style="font-weight:600;color:var(--text);font-size:14px;">{{ item.nome }}</div>
+        {% if item.fornitore %}<div style="font-size:.72rem;color:var(--muted)">{{ item.fornitore }}</div>{% endif %}
       </div>
-      <div style="font-weight:600;color:var(--text)">{{ item.quantita }}</div>
-      <div style="color:var(--muted)">{{ item.unita }}</div>
-      <div>
-        <input class="qty-input" type="number" step="0.01" min="0"
+      <div class="if-sys" style="font-weight:600;color:var(--text)"><span class="if-mob-lbl">Sistema:</span>{{ item.quantita }} {{ item.unita }}</div>
+      <div class="if-unit" style="color:var(--muted)">{{ item.unita }}</div>
+      <div class="if-inp-wrap">
+        <span class="if-mob-lbl">Contato ({{ item.unita }}):</span>
+        <input class="qty-input" type="number" inputmode="decimal" step="0.01" min="0"
           name="qty_{{ item.id }}" value="{{ item.quantita }}"
           data-original="{{ item.quantita }}"
           oninput="calcolaDiff(this)">
       </div>
-      <div class="diff-zero" id="diff_{{ item.id }}">0</div>
+      <div class="if-diff diff-zero" id="diff_{{ item.id }}">0</div>
     </div>
     {% endfor %}
   </div>
   {% endif %}
   {% endfor %}
 
-  <div style="display:flex;gap:.8rem;margin-top:.5rem;align-items:center">
+  <div class="if-save-bar">
     <button type="submit" class="btn-amber">💾 Salva conteggio fisico</button>
     <a href="/inventario" class="btn-ghost">Annulla</a>
     <span style="font-size:.78rem;color:var(--muted)" id="n-modifiche">Nessuna modifica</span>
