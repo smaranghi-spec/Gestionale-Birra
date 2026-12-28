@@ -120,9 +120,86 @@
       }
     }
 
-    /* Bottom Navigation Bar (Mobile Only) */
+    /* Bottom Navigation Bar & Quick Actions Sheet (Mobile Only) */
     .mobile-bottom-nav {
       display: none;
+    }
+    .qs-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.68);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      z-index: 1005;
+    }
+    .qs-backdrop.open { display: block; }
+    .qs-sheet {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 1010;
+      background: #141a24;
+      border-top: 1px solid var(--border);
+      border-radius: 18px 18px 0 0;
+      padding: 10px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+      max-height: 84vh;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      transform: translateY(105%);
+      transition: transform .22s cubic-bezier(.22, 1, .36, 1);
+      box-shadow: 0 -10px 36px rgba(0, 0, 0, 0.7);
+    }
+    .qs-sheet.open { transform: translateY(0); }
+    .qs-handle {
+      width: 40px; height: 4px; border-radius: 99px;
+      background: rgba(139, 148, 158, 0.45);
+      margin: 0 auto 12px;
+    }
+    .qs-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .qs-tile {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 12px;
+      min-height: 54px;
+      border-radius: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      transition: border-color .15s, transform .1s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .qs-tile:active { transform: scale(.97); border-color: var(--amber); background: var(--amber-dim); }
+    .qs-tile .qsi { font-size: 20px; line-height: 1; flex-shrink: 0; }
+    .qs-cotta-card {
+      background: linear-gradient(135deg, rgba(245,158,11,.11), rgba(28,35,51,.9));
+      border: 1px solid rgba(245,158,11,.4);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .qs-step-btn {
+      flex: 0 0 44px; min-height: 44px;
+      border-radius: 8px; border: 1px solid var(--border);
+      background: var(--card); color: var(--text);
+      font-size: 20px; font-weight: 800; cursor: pointer;
+    }
+    .qs-step-btn:active { background: var(--amber); color: #000; border-color: var(--amber); }
+    .mm-search-wrap {
+      position: sticky; top: 0; z-index: 5;
+      background: var(--panel); padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex; gap: 8px; align-items: center;
     }
 
     @media(max-width:768px) {
@@ -382,6 +459,38 @@
         font-weight: 600;
         letter-spacing: 0.2px;
       }
+      .mb-fab-slot {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+      }
+      .mb-fab-btn {
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        border: 3px solid #12171f;
+        background: linear-gradient(135deg, #f59e0b, #d97706);
+        color: #000;
+        font-size: 28px;
+        font-weight: 800;
+        line-height: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transform: translateY(-12px);
+        box-shadow: 0 6px 18px rgba(245, 158, 11, 0.45);
+        cursor: pointer;
+        transition: transform .18s ease, background .15s;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .mb-fab-btn.open {
+        transform: translateY(-12px) rotate(45deg);
+        background: #30363d;
+        color: #fff;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+      }
     }
     /* ── LAYOUT ─────────────────────────────── */
 
@@ -580,6 +689,10 @@
     <span style="font-size:16px;font-weight:700;color:var(--amber);">🍺 Navigazione Gestionale</span>
     <button type="button" onclick="closeMM()" style="background:none;border:none;color:var(--muted);font-size:22px;cursor:pointer;padding:4px 8px;" aria-label="Chiudi menu">✕</button>
   </div>
+  <div class="mm-search-wrap">
+    <input type="search" id="mm-search" placeholder="🔍 Filtra sezioni (es. acqua, cotte, vendite...)" oninput="filterMobileMenu(this.value)" enterkeyhint="search" style="flex:1;margin:0;min-height:40px;padding:8px 12px;font-size:16px !important;">
+    <button type="button" id="mm-search-clear" onclick="clearMobileMenuSearch()" style="display:none;background:var(--card);border:1px solid var(--border);color:var(--muted);border-radius:8px;min-width:40px;min-height:40px;cursor:pointer;font-size:15px;">✕</button>
+  </div>
   <div class="mobile-section">Produzione</div>
   <a href="/" onclick="closeMM()">🏠 Dashboard</a>
   <a href="/ricette/html" onclick="closeMM()">🧪 Ricette</a>
@@ -665,11 +778,13 @@ function chiudiModalBackup() {
 }
 
 function toggleMobileMenu() {
+  closeQuickSheet();
   const m = document.getElementById('mobile-menu');
   const btn = document.getElementById('hamburger-btn');
   const isOpen = m.classList.toggle('open');
   if (btn) btn.textContent = isOpen ? '✕' : '☰';
   document.body.style.overflow = isOpen ? 'hidden' : '';
+  if (!isOpen) clearMobileMenuSearch();
 }
 
 function closeMM() {
@@ -678,6 +793,173 @@ function closeMM() {
   if (m) m.classList.remove('open');
   if (btn) btn.textContent = '☰';
   document.body.style.overflow = '';
+  clearMobileMenuSearch();
+}
+
+function filterMobileMenu(q) {
+  const query = (q || '').trim().toLowerCase();
+  const clearBtn = document.getElementById('mm-search-clear');
+  if (clearBtn) clearBtn.style.display = query ? 'inline-flex' : 'none';
+  const menu = document.getElementById('mobile-menu');
+  if (!menu) return;
+  let currentSec = null;
+  let secHasVisible = false;
+  Array.from(menu.children).forEach(el => {
+    if (el.classList.contains('mobile-section')) {
+      if (currentSec) currentSec.style.display = secHasVisible ? '' : 'none';
+      currentSec = el;
+      secHasVisible = false;
+    } else if (el.tagName === 'A') {
+      const match = !query || el.textContent.toLowerCase().includes(query);
+      el.style.display = match ? '' : 'none';
+      if (match) secHasVisible = true;
+    }
+  });
+  if (currentSec) currentSec.style.display = secHasVisible ? '' : 'none';
+}
+
+function clearMobileMenuSearch() {
+  const inp = document.getElementById('mm-search');
+  if (inp && inp.value) {
+    inp.value = '';
+    filterMobileMenu('');
+  }
+}
+
+// ── QUICK ACTIONS BOTTOM SHEET (+) ───────────────────────
+let qsCotteCache = null;
+function toggleQuickSheet() {
+  const sheet = document.getElementById('quick-sheet');
+  const bg = document.getElementById('quick-sheet-backdrop');
+  const fab = document.getElementById('mb-fab-btn');
+  if (!sheet || !bg) return;
+  const willOpen = !sheet.classList.contains('open');
+  if (willOpen) {
+    closeMM();
+    bg.classList.add('open');
+    sheet.classList.add('open');
+    if (fab) fab.classList.add('open');
+    document.body.style.overflow = 'hidden';
+    if (navigator.vibrate) try { navigator.vibrate(15); } catch(e) {}
+    loadQuickSheetContext();
+  } else {
+    closeQuickSheet();
+  }
+}
+function closeQuickSheet() {
+  const sheet = document.getElementById('quick-sheet');
+  const bg = document.getElementById('quick-sheet-backdrop');
+  const fab = document.getElementById('mb-fab-btn');
+  if (sheet) sheet.classList.remove('open');
+  if (bg) bg.classList.remove('open');
+  if (fab) fab.classList.remove('open');
+  document.body.style.overflow = '';
+}
+async function loadQuickSheetContext() {
+  const box = document.getElementById('qs-cotta-box');
+  if (!box) return;
+  if (qsCotteCache !== null) { renderQuickCottaBox(qsCotteCache); return; }
+  try {
+    const r = await fetch('/api/mobile/quick-context', { headers: { 'Accept': 'application/json' } });
+    if (!r.ok) { box.style.display = 'none'; return; }
+    const d = await r.json();
+    qsCotteCache = d.cotte || [];
+    renderQuickCottaBox(qsCotteCache);
+  } catch (e) {
+    box.style.display = 'none';
+  }
+}
+function renderQuickCottaBox(cotte) {
+  const box = document.getElementById('qs-cotta-box');
+  const sel = document.getElementById('qs-cotta-sel');
+  if (!box || !sel) return;
+  if (!cotte || !cotte.length) { box.style.display = 'none'; return; }
+  box.style.display = 'block';
+  sel.innerHTML = cotte.map(c => `<option value="${c.id}">${c.codice ? c.codice + ' · ' : ''}${c.nome} (${c.stato})</option>`).join('');
+  syncQuickCottaLinks();
+}
+function getSelectedQuickCotta() {
+  const sel = document.getElementById('qs-cotta-sel');
+  if (!sel || !qsCotteCache) return null;
+  return qsCotteCache.find(c => String(c.id) === String(sel.value)) || qsCotteCache[0] || null;
+}
+function syncQuickCottaLinks() {
+  const c = getSelectedQuickCotta();
+  if (!c) return;
+  const aTimer = document.getElementById('qs-link-timer');
+  const aCotta = document.getElementById('qs-link-cotta');
+  if (aTimer) aTimer.href = '/cotte/' + c.id + '/brew-day';
+  if (aCotta) aCotta.href = '/cotte/' + c.id;
+  syncQuickReadingPlaceholder();
+}
+function syncQuickReadingPlaceholder() {
+  const c = getSelectedQuickCotta();
+  const unit = document.getElementById('qs-read-unit')?.value || 'SG';
+  const inp = document.getElementById('qs-read-val');
+  if (!inp) return;
+  if (unit === 'SG') {
+    inp.step = '0.001';
+    inp.placeholder = c && c.ultima_sg ? Number(c.ultima_sg).toFixed(3) : '1.020';
+  } else {
+    inp.step = '0.5';
+    inp.placeholder = c && c.ultima_temp ? Number(c.ultima_temp).toFixed(1) : '20.0';
+  }
+}
+function stepQuickSheetVal(dir) {
+  const unit = document.getElementById('qs-read-unit')?.value || 'SG';
+  const inp = document.getElementById('qs-read-val');
+  const c = getSelectedQuickCotta();
+  if (!inp) return;
+  const isSG = unit === 'SG';
+  const step = isSG ? 0.001 : 0.5;
+  const dec = isSG ? 3 : 1;
+  let cur = parseFloat((inp.value || '').replace(',', '.'));
+  if (isNaN(cur)) {
+    cur = isSG ? (c && c.ultima_sg ? Number(c.ultima_sg) : 1.020) : (c && c.ultima_temp ? Number(c.ultima_temp) : 20.0);
+    inp.value = cur.toFixed(dec);
+  } else {
+    inp.value = Math.max(isSG ? 0.980 : -5.0, cur + dir * step).toFixed(dec);
+  }
+  if (navigator.vibrate) try { navigator.vibrate(15); } catch(e) {}
+}
+async function submitQuickReading() {
+  const c = getSelectedQuickCotta();
+  const inp = document.getElementById('qs-read-val');
+  const unit = document.getElementById('qs-read-unit')?.value || 'SG';
+  const msg = document.getElementById('qs-read-msg');
+  const btn = document.getElementById('qs-read-btn');
+  if (!c || !inp || !inp.value.trim()) {
+    if (msg) { msg.style.color = 'var(--red)'; msg.textContent = 'Inserisci un valore (o premi + / −).'; }
+    return;
+  }
+  btn.disabled = true;
+  btn.textContent = '…';
+  try {
+    const r = await fetch('/api/mobile/quick-reading', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ cotta_id: c.id, valore: inp.value.trim(), unita: unit })
+    });
+    const d = await r.json();
+    if (d.ok) {
+      if (unit === 'SG') c.ultima_sg = d.valore;
+      else c.ultima_temp = d.valore;
+      if (msg) {
+        msg.style.color = 'var(--green)';
+        msg.textContent = `✓ Salvato ${d.valore} ${d.unita} su ${d.cotta_nome}!`;
+      }
+      inp.value = '';
+      syncQuickReadingPlaceholder();
+      if (navigator.vibrate) try { navigator.vibrate([25, 40, 25]); } catch(e) {}
+    } else {
+      if (msg) { msg.style.color = 'var(--red)'; msg.textContent = d.error || 'Errore salvataggio.'; }
+    }
+  } catch (e) {
+    if (msg) { msg.style.color = 'var(--red)'; msg.textContent = 'Errore di rete.'; }
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '✓ Salva';
+  }
 }
 
 function toggleNotifiche() {
@@ -830,21 +1112,65 @@ document.addEventListener('paste', (ev) => {
   {% block content %}{% endblock %}
 </div>
 
+<!-- Quick Actions Bottom Sheet (Mobile + FAB) -->
+<div id="quick-sheet-backdrop" class="qs-backdrop" onclick="closeQuickSheet()"></div>
+<div id="quick-sheet" class="qs-sheet" role="dialog" aria-label="Azioni rapide birrificio">
+  <div class="qs-handle" onclick="closeQuickSheet()"></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+    <span style="font-size:16px;font-weight:800;color:var(--amber);">⚡ Azioni Rapide</span>
+    <button type="button" onclick="closeQuickSheet()" style="background:none;border:none;color:var(--muted);font-size:20px;cursor:pointer;padding:4px 8px;" aria-label="Chiudi">✕</button>
+  </div>
+
+  <!-- Cotta attiva + Lettura Rapida SG / °C in 1 Tap -->
+  <div id="qs-cotta-box" class="qs-cotta-card" style="display:none;">
+    <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--amber);letter-spacing:.4px;margin-bottom:6px;">
+      🔥 Cotta Attiva · Lettura Rapida SG / °C
+    </div>
+    <select id="qs-cotta-sel" onchange="syncQuickCottaLinks()" style="margin-bottom:8px;min-height:42px;font-size:15px !important;font-weight:600;"></select>
+    <div style="display:flex;gap:6px;align-items:center;margin-bottom:8px;">
+      <button type="button" class="qs-step-btn" onclick="stepQuickSheetVal(-1)" aria-label="Diminuisci">−</button>
+      <input type="number" id="qs-read-val" inputmode="decimal" step="0.001" placeholder="1.020" style="flex:1;min-width:0;text-align:center;font-weight:700;min-height:44px;margin:0;">
+      <button type="button" class="qs-step-btn" onclick="stepQuickSheetVal(1)" aria-label="Aumenta">+</button>
+      <select id="qs-read-unit" onchange="syncQuickReadingPlaceholder()" style="width:76px;flex:0 0 76px;min-height:44px;margin:0;padding:6px;">
+        <option value="SG">SG</option>
+        <option value="°C">°C</option>
+      </select>
+      <button type="button" id="qs-read-btn" class="btn btn-primary" onclick="submitQuickReading()" style="min-height:44px;padding:0 14px;flex-shrink:0;">✓ Salva</button>
+    </div>
+    <div id="qs-read-msg" style="font-size:12px;font-weight:600;min-height:16px;margin-bottom:6px;"></div>
+    <div style="display:flex;gap:8px;">
+      <a id="qs-link-timer" href="/cotte" class="btn btn-primary btn-sm" style="flex:1;justify-content:center;min-height:40px;" onclick="closeQuickSheet()">⏱️ Timer Brew Day</a>
+      <a id="qs-link-cotta" href="/cotte" class="btn btn-ghost btn-sm" style="flex:1;justify-content:center;min-height:40px;color:var(--amber);border-color:var(--amber);" onclick="closeQuickSheet()">📋 Apri Cotta</a>
+    </div>
+  </div>
+
+  <!-- Griglia scorciatoie rapide -->
+  <div class="qs-grid">
+    <a href="/ricette/html" class="qs-tile" onclick="closeQuickSheet()"><span class="qsi">🧪</span><span>Ricette</span></a>
+    <a href="/cotte" class="qs-tile" onclick="closeQuickSheet()"><span class="qsi">🍺</span><span>Nuova Cotta</span></a>
+    <a href="/vendite" class="qs-tile" onclick="closeQuickSheet()"><span class="qsi">💰</span><span>Nuova Vendita</span></a>
+    <a href="/pulizie" class="qs-tile" onclick="closeQuickSheet()"><span class="qsi">🧹</span><span>Registra Pulizia</span></a>
+    <a href="/lista-acquisti" class="qs-tile" onclick="closeQuickSheet()"><span class="qsi">🛍️</span><span>Lista Spesa</span></a>
+    <a href="/magazzino-finiti" class="qs-tile" onclick="closeQuickSheet()"><span class="qsi">🍾</span><span>Prodotti Finiti</span></a>
+    <a href="/inventario/fisico" class="qs-tile" onclick="closeQuickSheet()"><span class="qsi">📋</span><span>Conteggio Fisico</span></a>
+    <a href="/diagnostica" class="qs-tile" onclick="closeQuickSheet()"><span class="qsi">🩺</span><span>Risolutore AI</span></a>
+  </div>
+</div>
+
 <!-- Mobile Bottom Navigation Bar -->
 <nav class="mobile-bottom-nav" aria-label="Navigazione rapida mobile">
   <a href="/" class="mb-nav-item {% if request and request.url.path == '/' %}active{% endif %}">
     <span class="mb-icon">🏠</span>
     <span class="mb-label">Home</span>
   </a>
-  <a href="/ricette/html" class="mb-nav-item {% if request and '/ricette' in request.url.path %}active{% endif %}">
-    <span class="mb-icon">🧪</span>
-    <span class="mb-label">Ricette</span>
-  </a>
   <a href="/cotte" class="mb-nav-item {% if request and '/cotte' in request.url.path %}active{% endif %}">
     <span class="mb-icon">🍺</span>
     <span class="mb-label">Cotte</span>
   </a>
-  <a href="/inventario" class="mb-nav-item {% if request and ('/inventario' in request.url.path or '/catalogo' in request.url.path) %}active{% endif %}">
+  <div class="mb-fab-slot">
+    <button type="button" id="mb-fab-btn" class="mb-fab-btn" onclick="toggleQuickSheet()" aria-label="Azioni rapide">+</button>
+  </div>
+  <a href="/inventario" class="mb-nav-item {% if request and ('/inventario' in request.url.path or '/catalogo' in request.url.path or '/magazzino' in request.url.path) %}active{% endif %}">
     <span class="mb-icon">📊</span>
     <span class="mb-label">Magazzino</span>
   </a>

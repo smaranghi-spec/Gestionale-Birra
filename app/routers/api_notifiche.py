@@ -1,10 +1,13 @@
 import logging
 from fastapi import APIRouter, Depends, Request
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from datetime import datetime, timedelta
+from typing import Optional
 
 from ..db import SessionLocal
-from ..models import InventarioItem, EventoCalendario, Cotta, Impostazioni
+from ..models import InventarioItem, EventoCalendario, Cotta, Impostazioni, LogCotta
 
 router = APIRouter()
 logger = logging.getLogger("api_notifiche")
@@ -207,3 +210,114 @@ def get_notifiche(request: Request, db: Session = Depends(get_db)):
             "backup_urgente": False,
             "giorni_da_backup": 0
         }
+
+
+@router.get("/api/mobile/quick-context")
+def mobile_quick_context(request: Request, db: Session = Depends(get_db)):
+    if not request.session.get("user_id"):
+        return {"ok": False, "cotte": []}
+    try:
+        stati_priorita = {
+            "brewday": 0,
+            "fermentazione": 1,
+            "secondaria": 2,
+            "condizionamento": 3,
+            "pianificata": 4,
+            "imbottigliamento": 5,
+            "maturazione": 6,
+            "pronta": 7,
+        }
+        cotte = (
+            db.query(Cotta)
+            .filter(Cotta.stato != "archiviata")
+            .order_by(Cotta.id.desc())
+            .limit(12)
+            .all()
+        )
+        cotte.sort(key=lambda c: (stati_priorita.get(c.stato, 9), -c.id))
+        out = []
+        for c in cotte[:6]:
+            last_sg = (
+                db.query(LogCotta)
+                .filter(LogCotta.cotta_id == c.id, LogCotta.unita == "SG", LogCotta.valore.isnot(None))
+                .order_by(LogCotta.id.desc())
+                .first()
+            )
+            last_t = (
+                db.query(LogCotta)
+                .filter(LogCotta.cotta_id == c.id, LogCotta.unita == "°C", LogCotta.valore.isnot(None))
+                .order_by(LogCotta.id.desc())
+                .first()
+            )
+            out.append({
+                "id": c.id,
+                "nome": c.nome,
+                "codice": c.codice or "",
+                "stato": c.stato,
+                "og_reale": c.og_reale,
+                "ultima_sg": last_sg.valore if last_sg else (c.fg_reale or c.og_reale or 1.020),
+                "ultima_temp": last_t.valore if last_t else 20.0,
+            })
+        return {"ok": True, "cotte": out}
+    except Exception as e:
+        logger.warning(f"Errore mobile_quick_context: {e}")
+        return {"ok": False, "cotte": []}
+
+
+class QuickReadingIn(BaseModel):
+    cotta_id: int
+    valore: str
+    unita: str = "SG"
+    note: Optional[str] = None
+
+
+@router.post("/api/mobile/quick-reading")
+def mobile_quick_reading(payload: QuickReadingIn, request: Request, db: Session = Depends(get_db)):
+    if not request.session.get("user_id") or request.session.get("ruolo") == "ospite":
+        return JSONResponse({"ok": False, "error": "Accesso richiesto"}, status_code=403)
+    try:
+        cotta_id = int(payload.cotta_id or 0)
+        raw_val = str(payload.valore or "").strip().replace(",", ".")
+        unita = str(payload.unita or "SG").strip()
+        if unita not in ("SG", "°C"):
+            unita = "SG"
+        note = str(payload.note or "").strip()[:200] or None
+
+        if not cotta_id or not raw_val:
+            return JSONResponse({"ok": False, "error": "Seleziona una cotta e inserisci un valore."}, status_code=400)
+
+        try:
+            val_num = float(raw_val)
+        except ValueError:
+            return JSONResponse({"ok": False, "error": "Valore numerico non valido."}, status_code=400)
+
+        cotta = db.query(Cotta).filter(Cotta.id == cotta_id).first()
+        if not cotta:
+            return JSONResponse({"ok": False, "error": "Cotta non trovata."}, status_code=404)
+
+        ts = datetime.now().strftime("%Y-%m-%d %H:%M")
+        db.add(
+            LogCotta(
+                cotta_id=cotta.id,
+                timestamp=ts,
+                fase=cotta.stato or "fermentazione",
+                tipo="misura",
+                descrizione="Lettura rapida mobile (densimetro / temperatura)",
+                valore=val_num,
+                unita=unita,
+                note=note,
+            )
+        )
+        db.commit()
+        return {
+            "ok": True,
+            "cotta_id": cotta.id,
+            "cotta_nome": cotta.nome,
+            "valore": val_num,
+            "unita": unita,
+            "timestamp": ts,
+        }
+    except Exception as e:
+        db.rollback()
+        logger.error(f"Errore mobile_quick_reading: {e}")
+        return JSONResponse({"ok": False, "error": "Errore salvataggio lettura."}, status_code=500)
