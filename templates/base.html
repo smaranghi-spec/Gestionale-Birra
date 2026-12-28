@@ -1327,16 +1327,57 @@ document.addEventListener('paste', (ev) => {
 
   <!-- Griglia scorciatoie rapide -->
   <div class="qs-grid">
+    <button type="button" class="qs-tile" onclick="avviaScannerUniversale()" style="border-color:rgba(245,158,11,.5);background:rgba(245,158,11,.08);text-align:left;cursor:pointer;font-family:inherit;"><span class="qsi">📷</span><span>Scansiona QR</span></button>
     <a href="/ricette/html" class="qs-tile" onclick="closeQuickSheet()"><span class="qsi">🧪</span><span>Ricette</span></a>
     <a href="/cotte" class="qs-tile" onclick="closeQuickSheet()"><span class="qsi">🍺</span><span>Nuova Cotta</span></a>
     <a href="/vendite" class="qs-tile" onclick="closeQuickSheet()"><span class="qsi">💰</span><span>Nuova Vendita</span></a>
     <a href="/pulizie" class="qs-tile" onclick="closeQuickSheet()"><span class="qsi">🧹</span><span>Registra Pulizia</span></a>
     <a href="/lista-acquisti" class="qs-tile" onclick="closeQuickSheet()"><span class="qsi">🛍️</span><span>Lista Spesa</span></a>
     <a href="/magazzino-finiti" class="qs-tile" onclick="closeQuickSheet()"><span class="qsi">🍾</span><span>Prodotti Finiti</span></a>
-    <a href="/inventario/fisico" class="qs-tile" onclick="closeQuickSheet()"><span class="qsi">📋</span><span>Conteggio Fisico</span></a>
     <a href="/diagnostica" class="qs-tile" onclick="closeQuickSheet()"><span class="qsi">🩺</span><span>Risolutore AI</span></a>
   </div>
 </div>
+
+{% include 'scanner.html' %}
+<script>
+function avviaScannerUniversale() {
+  closeQuickSheet();
+  if (typeof openScanner !== 'function') return;
+  openScanner((testo) => {
+    const code = (testo || '').trim();
+    if (!code) return;
+    // Se è un link interno del gestionale, naviga direttamente
+    try {
+      const u = new URL(code, window.location.origin);
+      if (u.origin === window.location.origin && /^\/(cotte|ricette|inventario|magazzino-finiti|tracciabilita|etichetta)/.test(u.pathname)) {
+        window.location.href = u.pathname + u.search;
+        return;
+      }
+    } catch (e) {}
+    // Se siamo già in Magazzino Finiti e esiste il gestore locale, evidenzia lì
+    if (window.location.pathname.startsWith('/magazzino-finiti')) {
+      let found = false;
+      document.querySelectorAll('tbody tr').forEach(tr => {
+        const c = tr.querySelector('td code');
+        if (c && c.textContent.trim().toLowerCase() === code.toLowerCase()) {
+          tr.style.backgroundColor = 'rgba(245, 158, 11, 0.22)';
+          tr.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          const inp = tr.querySelector('input[name="delta"]');
+          if (inp) { inp.value = 1; inp.focus(); }
+          found = true;
+        }
+      });
+      if (found) return;
+    }
+    // Codici lotto/cotta -> Tracciabilità; SKU/barcode materie prime -> Inventario
+    if (/^(COT|LOT|PF)-/i.test(code)) {
+      window.location.href = '/tracciabilita?cerca=' + encodeURIComponent(code);
+    } else {
+      window.location.href = '/inventario?q=' + encodeURIComponent(code);
+    }
+  });
+}
+</script>
 
 <!-- Mobile Bottom Navigation Bar -->
 <nav class="mobile-bottom-nav" aria-label="Navigazione rapida mobile">

@@ -1,45 +1,234 @@
-<!-- Modal Scanner -->
-<div id="scanner-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:9999; justify-content:center; align-items:center;">
-  <div style="background:var(--card); padding:20px; border-radius:12px; width:90%; max-width:500px; text-align:center; position:relative;">
-    <button onclick="closeScanner()" style="position:absolute; top:10px; right:15px; background:none; border:none; color:var(--text); font-size:20px; cursor:pointer;">✕</button>
-    <h3 style="margin-top:0;">📷 Scansiona Codice</h3>
-    <p style="font-size:13px; color:var(--muted); margin-bottom:15px;">Inquadra il codice a barre o QR code</p>
-    <div id="reader" style="width:100%; border-radius:8px; overflow:hidden;"></div>
-    <div style="margin-top:15px; font-size:12px; color:var(--muted);" id="scanner-status">Inizializzazione fotocamera...</div>
+<!-- Modal Scanner QR & Barcode Potenziato (Mobile & Sala Cotta) -->
+<style>
+  .scn-modal {
+    display: none; position: fixed; inset: 0;
+    background: rgba(8, 11, 16, 0.92);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    z-index: 10050; justify-content: center; align-items: center; padding: 14px;
+  }
+  .scn-box {
+    background: var(--card, #1c2333); border: 1px solid var(--border, #30363d);
+    border-radius: 16px; width: 100%; max-width: 460px; padding: 16px;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.7); position: relative;
+  }
+  .scn-viewport {
+    position: relative; width: 100%; min-height: 260px;
+    background: #070a0f; border: 2px solid var(--amber, #f59e0b);
+    border-radius: 12px; overflow: hidden; margin: 10px 0;
+  }
+  .scn-viewport video { width: 100% !important; border-radius: 10px; object-fit: cover; }
+  .scn-controls {
+    display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;
+  }
+  .scn-ctrl-btn {
+    flex: 1; min-height: 42px; padding: 8px 10px; border-radius: 8px;
+    border: 1px solid var(--border, #30363d); background: var(--panel, #161b22);
+    color: var(--text, #e6edf3); font-size: 13px; font-weight: 700;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .scn-ctrl-btn.on {
+    background: rgba(245, 158, 11, 0.2); border-color: var(--amber, #f59e0b); color: var(--amber, #f59e0b);
+  }
+  .scn-manual {
+    display: flex; gap: 6px; margin-top: 10px; padding-top: 10px;
+    border-top: 1px solid var(--border, #30363d);
+  }
+</style>
+
+<div id="scanner-modal" class="scn-modal" onclick="if(event.target===this)closeScanner()" role="dialog" aria-label="Scanner QR e Barcode">
+  <div class="scn-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+      <h3 style="margin:0;font-size:16px;color:var(--amber,#f59e0b);">📷 Scanner QR / Barcode</h3>
+      <button type="button" onclick="closeScanner()" style="background:none;border:none;color:var(--muted,#8b949e);font-size:22px;cursor:pointer;padding:4px 8px;line-height:1;" aria-label="Chiudi scanner">✕</button>
+    </div>
+    <p id="scanner-status" style="font-size:12px;color:var(--muted,#8b949e);margin:0 0 8px;">Inizializzazione fotocamera…</p>
+
+    <div class="scn-viewport">
+      <div id="reader" style="width:100%;"></div>
+    </div>
+
+    <div class="scn-controls">
+      <button type="button" id="btn-scn-torch" class="scn-ctrl-btn" onclick="toggleScannerTorch()" style="display:none;">🔦 Torcia: OFF</button>
+      <button type="button" id="btn-scn-cam" class="scn-ctrl-btn" onclick="switchScannerCamera()" style="display:none;">🔄 Cambia Camera</button>
+      <button type="button" id="btn-scn-sound" class="scn-ctrl-btn on" onclick="toggleScannerSound()">🔊 Beep: ON</button>
+    </div>
+
+    <form class="scn-manual" onsubmit="event.preventDefault(); submitManualScan();">
+      <input type="text" id="scn-manual-input" placeholder="Oppure digita codice SKU / Lotto…" style="flex:1;min-height:42px;margin:0;" autocomplete="off">
+      <button type="submit" class="btn btn-primary" style="min-height:42px;padding:0 16px;">✓ Cerca</button>
+    </form>
   </div>
 </div>
 
-<script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
 <script>
-let html5QrcodeScanner = null;
-let currentScanCallback = null;
+if (!window.__BIRRIFICIO_SCANNER_LOADED) {
+  window.__BIRRIFICIO_SCANNER_LOADED = true;
 
-function openScanner(onScanSuccess) {
-  document.getElementById('scanner-modal').style.display = 'flex';
-  currentScanCallback = onScanSuccess;
-  
-  if (!html5QrcodeScanner) {
-    html5QrcodeScanner = new Html5QrcodeScanner(
-      "reader",
-      { fps: 10, qrbox: {width: 250, height: 250}, aspectRatio: 1.0 },
-      /* verbose= */ false);
-  }
-  
-  html5QrcodeScanner.render((decodedText, decodedResult) => {
-    // on success
-    html5QrcodeScanner.clear();
-    document.getElementById('scanner-modal').style.display = 'none';
-    if (currentScanCallback) currentScanCallback(decodedText);
-  }, (error) => {
-    // on error/scanning
-    document.getElementById('scanner-status').innerText = "In attesa di un codice valido...";
-  });
-}
+  let _qrInstance = null;
+  let _qrRunning = false;
+  let _scanCallback = null;
+  let _torchOn = false;
+  let _soundOn = true;
+  let _cameras = [];
+  let _camIndex = 0;
+  let _libLoadingPromise = null;
 
-function closeScanner() {
-  if (html5QrcodeScanner) {
-    html5QrcodeScanner.clear();
+  function loadQrLibrary() {
+    if (typeof Html5Qrcode !== 'undefined') return Promise.resolve();
+    if (_libLoadingPromise) return _libLoadingPromise;
+    _libLoadingPromise = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js';
+      s.async = true;
+      s.onload = () => resolve();
+      s.onerror = () => reject(new Error('Impossibile caricare la libreria scanner (verifica la connessione).'));
+      document.head.appendChild(s);
+    });
+    return _libLoadingPromise;
   }
-  document.getElementById('scanner-modal').style.display = 'none';
+
+  function playScanBeep() {
+    if (navigator.vibrate) try { navigator.vibrate([45, 30, 45]); } catch (e) {}
+    if (!_soundOn) return;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      const ctx = new Ctx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(1046, ctx.currentTime);
+      gain.gain.setValueAtTime(0.18, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.16);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.17);
+    } catch (e) {}
+  }
+
+  function setScannerStatus(msg, isErr) {
+    const el = document.getElementById('scanner-status');
+    if (!el) return;
+    el.textContent = msg;
+    el.style.color = isErr ? 'var(--red, #f85149)' : 'var(--muted, #8b949e)';
+  }
+
+  window.toggleScannerSound = function() {
+    _soundOn = !_soundOn;
+    const b = document.getElementById('btn-scn-sound');
+    if (b) {
+      b.classList.toggle('on', _soundOn);
+      b.textContent = _soundOn ? '🔊 Beep: ON' : '🔇 Beep: OFF';
+    }
+  };
+
+  async function stopCameraSafe() {
+    _torchOn = false;
+    const tb = document.getElementById('btn-scn-torch');
+    if (tb) { tb.classList.remove('on'); tb.textContent = '🔦 Torcia: OFF'; tb.style.display = 'none'; }
+    if (_qrInstance && _qrRunning) {
+      try { await _qrInstance.stop(); } catch (e) {}
+      _qrRunning = false;
+    }
+  }
+
+  async function startCameraByConstraint(camConfig) {
+    await stopCameraSafe();
+    if (!_qrInstance) _qrInstance = new Html5Qrcode('reader');
+    setScannerStatus('Avvio fotocamera…', false);
+
+    const boxSize = Math.min(250, Math.floor((window.innerWidth - 80) * 0.78));
+    await _qrInstance.start(
+      camConfig,
+      { fps: 12, qrbox: { width: Math.max(180, boxSize), height: Math.max(180, boxSize) } },
+      (decodedText) => {
+        playScanBeep();
+        const cb = _scanCallback;
+        window.closeScanner();
+        if (cb) cb(decodedText.trim());
+      },
+      () => {}
+    );
+    _qrRunning = true;
+    setScannerStatus('Inquadra un codice a barre o QR code…', false);
+
+    // Verifica supporto Torcia LED sul dispositivo
+    try {
+      const caps = _qrInstance.getRunningTrackCapabilities ? _qrInstance.getRunningTrackCapabilities() : null;
+      const tb = document.getElementById('btn-scn-torch');
+      if (tb && caps && caps.torch) {
+        tb.style.display = 'inline-flex';
+      }
+    } catch (e) {}
+  }
+
+  window.toggleScannerTorch = async function() {
+    if (!_qrInstance || !_qrRunning) return;
+    try {
+      const next = !_torchOn;
+      await _qrInstance.applyVideoConstraints({ advanced: [{ torch: next }] });
+      _torchOn = next;
+      const tb = document.getElementById('btn-scn-torch');
+      if (tb) {
+        tb.classList.toggle('on', _torchOn);
+        tb.textContent = _torchOn ? '🔦 Torcia: ON' : '🔦 Torcia: OFF';
+      }
+    } catch (e) {
+      setScannerStatus('Torcia non disponibile su questa fotocamera.', true);
+    }
+  };
+
+  window.switchScannerCamera = async function() {
+    if (!_cameras || _cameras.length < 2) return;
+    _camIndex = (_camIndex + 1) % _cameras.length;
+    try {
+      await startCameraByConstraint(_cameras[_camIndex].id);
+    } catch (e) {
+      setScannerStatus('Impossibile cambiare fotocamera.', true);
+    }
+  };
+
+  window.submitManualScan = function() {
+    const inp = document.getElementById('scn-manual-input');
+    const val = (inp && inp.value || '').trim();
+    if (!val) return;
+    const cb = _scanCallback;
+    inp.value = '';
+    window.closeScanner();
+    if (cb) cb(val);
+  };
+
+  window.openScanner = async function(onScanSuccess) {
+    const modal = document.getElementById('scanner-modal');
+    if (!modal) return;
+    _scanCallback = onScanSuccess;
+    modal.style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+    const man = document.getElementById('scn-manual-input');
+    if (man) man.value = '';
+
+    try {
+      setScannerStatus('Caricamento scanner…', false);
+      await loadQrLibrary();
+      try {
+        _cameras = await Html5Qrcode.getCameras();
+        const camBtn = document.getElementById('btn-scn-cam');
+        if (camBtn) camBtn.style.display = (_cameras && _cameras.length > 1) ? 'inline-flex' : 'none';
+      } catch (e) {
+        _cameras = [];
+      }
+      await startCameraByConstraint({ facingMode: 'environment' });
+    } catch (err) {
+      setScannerStatus('Fotocamera non disponibile o permesso negato. Usa il campo manuale qui sotto.', true);
+    }
+  };
+
+  window.closeScanner = async function() {
+    await stopCameraSafe();
+    const modal = document.getElementById('scanner-modal');
+    if (modal) modal.style.display = 'none';
+    document.body.style.overflow = '';
+  };
 }
 </script>
