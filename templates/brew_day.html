@@ -7,36 +7,135 @@
         max-width: 1000px;
         margin: 0 auto;
         color: var(--text);
+        padding-bottom: 40px;
     }
     .brew-hero {
         background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
         border: 1px solid #334155;
         border-radius: 12px;
-        padding: 20px 24px;
-        margin-bottom: 20px;
+        padding: 18px 20px;
+        margin-bottom: 16px;
         display: flex;
         justify-content: space-between;
         align-items: center;
         flex-wrap: wrap;
         gap: 12px;
     }
-    .brew-hero h1 { margin: 0 0 4px 0; font-size: 22px; color: #f8fafc; }
+    .brew-hero h1 { margin: 0 0 4px 0; font-size: 20px; color: #f8fafc; }
     .brew-hero .sub { color: #94a3b8; font-size: 13px; }
+
+    /* Barra Sala Cotta: Wake Lock + Mani Bagnate */
+    .salacotta-bar {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-bottom: 16px;
+    }
+    .sc-toggle-btn {
+        flex: 1;
+        min-width: 160px;
+        min-height: 48px;
+        padding: 10px 14px;
+        border-radius: 10px;
+        border: 1px solid #475569;
+        background: #161b22;
+        color: #e6edf3;
+        font-weight: 700;
+        font-size: 13px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        transition: all 0.15s;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .sc-toggle-btn.active-wake {
+        background: rgba(245, 158, 11, 0.18);
+        border-color: #f59e0b;
+        color: #fbbf24;
+        box-shadow: 0 0 12px rgba(245, 158, 11, 0.25);
+    }
+    .sc-toggle-btn.active-wet {
+        background: rgba(56, 189, 248, 0.18);
+        border-color: #38bdf8;
+        color: #7dd3fc;
+        box-shadow: 0 0 12px rgba(56, 189, 248, 0.25);
+    }
+
+    /* Barra Mini-Timer Galleggiante */
+    .floating-timer-bar {
+        display: none;
+        position: fixed;
+        top: 56px;
+        left: 0;
+        right: 0;
+        z-index: 950;
+        background: rgba(13, 17, 23, 0.96);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border-bottom: 2px solid #f59e0b;
+        padding: 8px 14px;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65);
+    }
+    .floating-timer-inner {
+        max-width: 1000px;
+        margin: 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: nowrap;
+    }
+    .ft-clock {
+        font-family: monospace;
+        font-size: 24px;
+        font-weight: 900;
+        color: #f59e0b;
+        letter-spacing: 1px;
+        line-height: 1;
+    }
+    .ft-meta {
+        flex: 1;
+        min-width: 0;
+        font-size: 12px;
+        color: #cbd5e1;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .ft-btn {
+        min-width: 44px;
+        min-height: 44px;
+        border-radius: 8px;
+        border: 1px solid #475569;
+        background: #1e293b;
+        color: #fff;
+        font-size: 16px;
+        font-weight: 800;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
 
     .step-card {
         background: var(--card, #1e293b);
         border: 1px solid var(--border, #334155);
         border-radius: 12px;
-        padding: 20px;
-        margin-bottom: 20px;
+        padding: 18px;
+        margin-bottom: 18px;
     }
     .step-header {
         display: flex;
         justify-content: space-between;
         align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
         border-bottom: 1px solid rgba(255,255,255,0.08);
         padding-bottom: 12px;
-        margin-bottom: 16px;
+        margin-bottom: 14px;
     }
     .step-title {
         font-size: 16px;
@@ -47,27 +146,32 @@
     }
     .timer-display {
         font-family: monospace;
-        font-size: 48px;
-        font-weight: 800;
+        font-size: 54px;
+        font-weight: 900;
         color: #f59e0b;
         text-align: center;
-        margin: 14px 0;
+        margin: 10px 0 14px;
         letter-spacing: 2px;
+        line-height: 1;
     }
     .timer-controls {
         display: flex;
         justify-content: center;
+        flex-wrap: wrap;
         gap: 10px;
-        margin-bottom: 16px;
+        margin-bottom: 12px;
     }
     .btn-timer {
-        padding: 10px 20px;
-        border-radius: 8px;
-        font-weight: 700;
+        min-height: 48px;
+        padding: 10px 18px;
+        border-radius: 10px;
+        font-weight: 800;
         font-size: 14px;
         cursor: pointer;
         border: none;
         transition: 0.15s;
+        flex: 1 1 130px;
+        max-width: 220px;
     }
     .btn-start { background: #16a34a; color: white; }
     .btn-start:hover { background: #15803d; }
@@ -75,6 +179,92 @@
     .btn-pause:hover { background: #ca8a04; }
     .btn-reset { background: #475569; color: white; }
     .btn-reset:hover { background: #334155; }
+
+    .timer-adjust-row {
+        display: flex;
+        justify-content: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-bottom: 14px;
+    }
+    .btn-adj {
+        min-height: 38px;
+        min-width: 56px;
+        padding: 6px 12px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.04);
+        color: var(--text);
+        font-weight: 700;
+        font-size: 13px;
+        cursor: pointer;
+    }
+    .btn-adj:active { transform: scale(0.95); background: rgba(245, 158, 11, 0.2); }
+
+    /* Controlli Stepper - / + tattili */
+    .stepper-wrap {
+        display: flex;
+        align-items: stretch;
+        gap: 6px;
+    }
+    .stepper-btn {
+        min-width: 48px;
+        min-height: 48px;
+        border-radius: 8px;
+        border: 1px solid #475569;
+        background: #1e293b;
+        color: #f8fafc;
+        font-size: 22px;
+        font-weight: 900;
+        line-height: 1;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .stepper-btn:active { background: #f59e0b; color: #000; transform: scale(0.96); }
+    .stepper-input {
+        flex: 1;
+        min-width: 0;
+        min-height: 48px;
+        text-align: center;
+        font-size: 18px !important;
+        font-weight: 800;
+        padding: 8px 6px !important;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--panel);
+        color: var(--text);
+    }
+
+    /* Righe Luppoli 1-Tap */
+    .hop-tap-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 14px;
+        background: rgba(255,255,255,0.03);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        font-size: 14px;
+        cursor: pointer;
+        user-select: none;
+        transition: all 0.15s;
+        min-height: 52px;
+    }
+    .hop-tap-row.done {
+        background: rgba(22, 163, 74, 0.14);
+        border-color: #16a34a;
+        opacity: 0.78;
+    }
+    .hop-tap-row.done .hop-name {
+        text-decoration: line-through;
+        color: #86efac;
+    }
 
     .live-calc-box {
         background: rgba(37,99,235,0.08);
@@ -90,31 +280,61 @@
         margin-bottom: 6px;
         font-size: 13px;
     }
-    .calc-val {
-        font-weight: 800;
-        font-size: 15px;
-    }
+    .calc-val { font-weight: 800; font-size: 16px; }
 
     .alarm-banner {
         display: none;
+        position: sticky;
+        top: 64px;
+        z-index: 960;
         background: #dc2626;
         color: white;
-        padding: 12px 16px;
-        border-radius: 8px;
+        padding: 14px 16px;
+        border-radius: 10px;
         margin-bottom: 16px;
         text-align: center;
-        font-weight: bold;
+        font-weight: 800;
         font-size: 16px;
-        animation: pulse 1s infinite alternate;
+        box-shadow: 0 8px 28px rgba(220, 38, 38, 0.5);
+        animation: pulse 0.9s infinite alternate;
     }
-    @keyframes pulse { from { opacity: 0.85; } to { opacity: 1; transform: scale(1.01); } }
+    @keyframes pulse { from { opacity: 0.9; } to { opacity: 1; transform: scale(1.01); } }
+
+    /* 🧤 MODALITÀ MANI BAGNATE (WET HANDS XL) */
+    body.wet-hands-mode .timer-display { font-size: 68px; }
+    body.wet-hands-mode .btn-timer { min-height: 60px; font-size: 17px; }
+    body.wet-hands-mode .btn-adj { min-height: 48px; min-width: 68px; font-size: 15px; }
+    body.wet-hands-mode .stepper-btn { min-width: 58px; min-height: 58px; font-size: 26px; }
+    body.wet-hands-mode .stepper-input { min-height: 58px; font-size: 22px !important; }
+    body.wet-hands-mode .hop-tap-row { min-height: 64px; padding: 14px 16px; font-size: 16px; }
+    body.wet-hands-mode .step-pill { padding: 12px 16px !important; font-size: 14px !important; min-height: 48px; display: inline-flex; align-items: center; }
+
+    @media (max-width: 768px) {
+        .preboil-grid { grid-template-columns: 1fr !important; }
+        .timer-display { font-size: 46px; }
+    }
 </style>
+
+<!-- BARRA MINI-TIMER GALLEGGIANTE (APPARE QUANDO UN TIMER È ATTIVO) -->
+<div id="floating-timer-bar" class="floating-timer-bar">
+    <div class="floating-timer-inner">
+        <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
+            <span id="ft-badge" class="badge badge-amber" style="font-size:11px;flex-shrink:0;">⏱️ MASH</span>
+            <span id="ft-clock" class="ft-clock">60:00</span>
+            <div id="ft-meta" class="ft-meta">Step 1 in corso</div>
+        </div>
+        <div style="display:flex;gap:6px;flex-shrink:0;">
+            <button type="button" id="ft-toggle-btn" class="ft-btn" onclick="toggleActiveFloatingTimer()" title="Pausa / Riprendi">⏸</button>
+            <button type="button" class="ft-btn" onclick="scrollToActiveTimer()" title="Vai al Timer">↑</button>
+        </div>
+    </div>
+</div>
 
 <div class="brewday-container">
 
     <div id="alarm-box" class="alarm-banner">
         🔔 ATTENZIONE: Timer completato!
-        <button onclick="dismissAlarm()" style="margin-left:12px;background:white;color:#dc2626;border:none;padding:4px 10px;border-radius:4px;cursor:pointer;font-weight:bold;">Spegni Allarme</button>
+        <button onclick="dismissAlarm()" style="margin-left:12px;background:white;color:#dc2626;border:none;padding:8px 14px;border-radius:6px;cursor:pointer;font-weight:900;">Spegni Allarme</button>
     </div>
 
     <!-- HERO TESTATA -->
@@ -127,19 +347,31 @@
                 · Target OG: <strong>{{ stats.og if stats else '—' }}</strong>
             </div>
         </div>
-        <div style="display:flex;gap:8px;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            {% if ricetta %}
             <a href="/ricette/{{ ricetta.id }}/stampa" target="_blank" class="btn btn-ghost btn-sm" style="color:#94a3b8;border:1px solid #475569;">📄 Scheda A4</a>
+            {% endif %}
             <a href="/cotte/{{ cotta.id }}" class="btn btn-ghost btn-sm" style="color:#94a3b8;border:1px solid #475569;">← Dettaglio Cotta</a>
         </div>
+    </div>
+
+    <!-- BARRA SALA COTTA: WAKE LOCK + MANI BAGNATE XL -->
+    <div class="salacotta-bar">
+        <button type="button" id="btn-wakelock" class="sc-toggle-btn" onclick="toggleWakeLock()">
+            <span>☀️</span> <span id="lbl-wakelock">Tieni Schermo Acceso: OFF</span>
+        </button>
+        <button type="button" id="btn-wethands" class="sc-toggle-btn" onclick="toggleWetHandsMode()">
+            <span>🧤</span> <span id="lbl-wethands">Mani Bagnate (Tasti XL): OFF</span>
+        </button>
     </div>
 
     <!-- FASE 1: ACQUA E STRIKE -->
     <div class="step-card">
         <div class="step-header">
-            <div class="step-title">💧 1. Preparazione Acqua & Strike Iniziale</div>
+            <div class="step-title">💧 1. Preparazione Acqua &amp; Strike Iniziale</div>
             <span class="badge badge-blue">Temperatura Malti: 20°C</span>
         </div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(180px, 1fr));gap:12px;text-align:center;">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(150px, 1fr));gap:10px;text-align:center;">
             <div style="background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:8px;padding:12px;">
                 <div style="font-size:11px;color:var(--muted);text-transform:uppercase;">Volume Acqua Mash</div>
                 <div style="font-size:22px;font-weight:800;color:#3b82f6;">{{ stats.volumi.acqua_mash if stats.volumi else '—' }} L</div>
@@ -166,7 +398,7 @@
     </div>
 
     <!-- FASE 2: AMMOSTAMENTO (TIMER PROGRESSIVI) -->
-    <div class="step-card">
+    <div class="step-card" id="card-mash-timer">
         <div class="step-header">
             <div class="step-title">🌡️ 2. Ammostamento — Step Mash Timer</div>
             <span id="current-mash-label" style="font-size:13px;font-weight:bold;color:#f59e0b;">
@@ -179,14 +411,21 @@
         <div class="timer-controls">
             <button type="button" class="btn-timer btn-start" id="mash-btn-start" onclick="startMashTimer()">▶ Avvia Step</button>
             <button type="button" class="btn-timer btn-pause" id="mash-btn-pause" onclick="pauseMashTimer()" style="display:none;">⏸ Pausa</button>
-            <button type="button" class="btn-timer btn-reset" onclick="resetMashTimer()">↺ Reimposta</button>
+            <button type="button" class="btn-timer btn-reset" onclick="resetMashTimer()">↺ Reset</button>
             <button type="button" class="btn-timer" style="background:#3b82f6;color:white;" onclick="nextMashStep()">⏭ Prossimo Step</button>
+        </div>
+
+        <div class="timer-adjust-row">
+            <button type="button" class="btn-adj" onclick="adjustMashTimer(-300)">−5m</button>
+            <button type="button" class="btn-adj" onclick="adjustMashTimer(-60)">−1m</button>
+            <button type="button" class="btn-adj" onclick="adjustMashTimer(60)">+1m</button>
+            <button type="button" class="btn-adj" onclick="adjustMashTimer(300)">+5m</button>
         </div>
 
         <div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;">
             {% for st in mash_steps %}
-            <div id="step-pill-{{ loop.index0 }}" onclick="selectMashStep({{ loop.index0 }})"
-                 style="cursor:pointer;padding:8px 12px;border-radius:6px;border:1px solid var(--border);font-size:12px;background:{% if loop.first %}#f59e0b;color:#000;font-weight:bold;{% else %}rgba(255,255,255,0.04);color:var(--text);{% endif %}">
+            <div id="step-pill-{{ loop.index0 }}" class="step-pill" onclick="selectMashStep({{ loop.index0 }})"
+                 style="cursor:pointer;white-space:nowrap;flex-shrink:0;padding:8px 12px;border-radius:8px;border:1px solid var(--border);font-size:12px;background:{% if loop.first %}#f59e0b;color:#000;font-weight:bold;{% else %}rgba(255,255,255,0.04);color:var(--text);{% endif %}">
                 #{{ loop.index }} {{ st.nome or st.name or 'Step' }} ({{ st.temp_gradi or st.temp or 67 }}°C · {{ st.durata_min or st.durata or 60 }}m)
             </div>
             {% endfor %}
@@ -196,23 +435,31 @@
     <!-- FASE 3: SPARGE & MISURA PRE-BOLLITURA -->
     <div class="step-card">
         <div class="step-header">
-            <div class="step-title">🧪 3. Lavaggio Trebbie & Verifica Pre-Bollitura</div>
+            <div class="step-title">🧪 3. Lavaggio Trebbie &amp; Verifica Pre-Bollitura</div>
             <span class="badge badge-amber">Target: {{ stats.volumi.preboil_volume }} L @ {{ stats.volumi.preboil_og }} SG</span>
         </div>
         <p style="font-size:13px;color:var(--muted);margin-top:0;">
-            Raccogli il mosto nella pentola di bollitura. Mescola bene, preleva un campione, raffreddalo a 20°C e misura volume e densità per calcolare l'efficienza di estrazione reale del mash.
+            Raccogli il mosto nella pentola di bollitura. Raffredda un campione a 20°C e regola i valori con i tasti <strong>− / +</strong> per calcolare subito l'efficienza di estrazione.
         </p>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <div class="preboil-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
             <div>
-                <label style="font-size:12px;font-weight:bold;color:var(--text);display:block;margin-bottom:4px;">Volume Pre-Bollitura Misurato (Litri)</label>
-                <input type="number" step="0.1" id="in-preboil-vol" value="{{ cotta.volume_pre_bollitura or stats.volumi.preboil_volume }}"
-                       style="width:100%;padding:10px;border:1px solid var(--border);border-radius:6px;background:var(--input-bg);color:var(--text);font-size:16px;" oninput="calcolaEfficienzaLive()">
+                <label style="font-size:12px;font-weight:bold;color:var(--text);display:block;margin-bottom:6px;">Volume Pre-Bollitura (Litri)</label>
+                <div class="stepper-wrap">
+                    <button type="button" class="stepper-btn" onclick="stepInput('in-preboil-vol', -0.5, 1)">−</button>
+                    <input type="number" inputmode="decimal" step="0.1" id="in-preboil-vol" class="stepper-input"
+                           value="{{ cotta.volume_pre_bollitura or stats.volumi.preboil_volume }}" oninput="calcolaEfficienzaLive()">
+                    <button type="button" class="stepper-btn" onclick="stepInput('in-preboil-vol', 0.5, 1)">+</button>
+                </div>
             </div>
             <div>
-                <label style="font-size:12px;font-weight:bold;color:var(--text);display:block;margin-bottom:4px;">Densità Pre-Bollitura Misurata (SG)</label>
-                <input type="number" step="0.001" id="in-preboil-sg" value="{{ stats.volumi.preboil_og }}"
-                       style="width:100%;padding:10px;border:1px solid var(--border);border-radius:6px;background:var(--input-bg);color:var(--text);font-size:16px;" oninput="calcolaEfficienzaLive()">
+                <label style="font-size:12px;font-weight:bold;color:var(--text);display:block;margin-bottom:6px;">Densità Pre-Bollitura (SG)</label>
+                <div class="stepper-wrap">
+                    <button type="button" class="stepper-btn" onclick="stepInput('in-preboil-sg', -0.001, 3)">−</button>
+                    <input type="number" inputmode="decimal" step="0.001" id="in-preboil-sg" class="stepper-input"
+                           value="{{ stats.volumi.preboil_og }}" oninput="calcolaEfficienzaLive()">
+                    <button type="button" class="stepper-btn" onclick="stepInput('in-preboil-sg', 0.001, 3)">+</button>
+                </div>
             </div>
         </div>
 
@@ -229,9 +476,9 @@
     </div>
 
     <!-- FASE 4: BOLLITURA CON ALERT LUPPOLI -->
-    <div class="step-card">
+    <div class="step-card" id="card-boil-timer">
         <div class="step-header">
-            <div class="step-title">🔥 4. Bollitura & Gittate Luppoli (60 Minuti)</div>
+            <div class="step-title">🔥 4. Bollitura &amp; Gittate Luppoli (60 Minuti)</div>
             <span style="font-size:12px;color:#f59e0b;font-weight:bold;" id="boil-next-hop">Prossima gittata: Calcolo in corso…</span>
         </div>
 
@@ -240,23 +487,29 @@
         <div class="timer-controls">
             <button type="button" class="btn-timer btn-start" id="boil-btn-start" onclick="startBoilTimer()">▶ Inizia Bollitura</button>
             <button type="button" class="btn-timer btn-pause" id="boil-btn-pause" onclick="pauseBoilTimer()" style="display:none;">⏸ Pausa</button>
-            <button type="button" class="btn-timer btn-reset" onclick="resetBoilTimer()">↺ Reimposta</button>
+            <button type="button" class="btn-timer btn-reset" onclick="resetBoilTimer()">↺ Reset</button>
         </div>
 
-        <h4 style="margin:14px 0 8px 0;font-size:13px;text-transform:uppercase;color:var(--muted);">Gittate programmate:</h4>
-        <div style="display:flex;flex-direction:column;gap:6px;">
+        <div class="timer-adjust-row">
+            <button type="button" class="btn-adj" onclick="adjustBoilTimer(-300)">−5m</button>
+            <button type="button" class="btn-adj" onclick="adjustBoilTimer(-60)">−1m</button>
+            <button type="button" class="btn-adj" onclick="adjustBoilTimer(60)">+1m</button>
+            <button type="button" class="btn-adj" onclick="adjustBoilTimer(300)">+5m</button>
+        </div>
+
+        <h4 style="margin:14px 0 8px 0;font-size:12px;text-transform:uppercase;color:var(--muted);">Gittate programmate (tocca l'intera riga per spuntare):</h4>
+        <div style="display:flex;flex-direction:column;gap:8px;">
             {% for h in luppoli %}
-            <div id="hop-row-{{ loop.index0 }}" style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:6px;font-size:13px;">
+            <div id="hop-row-{{ loop.index0 }}" class="hop-tap-row" onclick="toggleHopRow({{ loop.index0 }})">
                 <div>
-                    <strong>{{ h.nome }}</strong> — {{ h.quantita }} {{ h.unita }} ({{ h.alpha_acid or 0 }}% AA)
+                    <span class="hop-name"><strong>{{ h.nome }}</strong> — {{ h.quantita }} {{ h.unita }}</span>
+                    <span style="display:block;font-size:11px;color:var(--muted);">{{ h.alpha_acid or 0 }}% AA · {{ h.hop_use or 'Boil' }}</span>
                 </div>
-                <div>
-                    <span class="badge badge-amber" style="font-weight:bold;">
-                        {% if h.hop_use == 'Whirlpool' %}A fiamma spenta (0m){% else %}-{{ h.time_min or 0 }} min{% endif %}
+                <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;">
+                    <span class="badge badge-amber" style="font-weight:800;font-size:12px;padding:4px 9px;">
+                        {% if h.hop_use == 'Whirlpool' %}Whirlpool (0m){% else %}-{{ h.time_min or 0 }} min{% endif %}
                     </span>
-                    <label style="margin-left:10px;font-size:11px;cursor:pointer;">
-                        <input type="checkbox" id="hop-chk-{{ loop.index0 }}"> Versato
-                    </label>
+                    <input type="checkbox" id="hop-chk-{{ loop.index0 }}" onclick="event.stopPropagation(); syncHopRowVisual({{ loop.index0 }});" style="width:24px;height:24px;accent-color:#16a34a;cursor:pointer;">
                 </div>
             </div>
             {% endfor %}
@@ -266,43 +519,52 @@
     <!-- FASE 5: POST-BOLLITURA & SALVATAGGIO COTTA -->
     <div class="step-card">
         <div class="step-header">
-            <div class="step-title">🍺 5. Misure Finali nel Fermentatore & Chiusura Cotta</div>
+            <div class="step-title">🍺 5. Misure Finali nel Fermentatore &amp; Chiusura Cotta</div>
             <span class="badge badge-green">Target: {{ ricetta.volume_target_litri if ricetta else 20 }} L @ {{ stats.og }} SG</span>
         </div>
 
         <form method="post" action="/cotte/{{ cotta.id }}/aggiorna">
-            <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));gap:14px;margin-bottom:14px;">
+            <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));gap:14px;margin-bottom:14px;">
                 <div>
-                    <label style="font-size:12px;font-weight:bold;display:block;margin-bottom:4px;">Volume Finale in Fermentatore (L)</label>
-                    <input type="number" step="0.01" name="volume_post_bollitura" id="in-final-vol"
-                           value="{{ cotta.volume_post_bollitura or (ricetta.volume_target_litri if ricetta else 20) }}"
-                           style="width:100%;padding:10px;border:1px solid var(--border);border-radius:6px;background:var(--input-bg);color:var(--text);font-size:16px;" oninput="calcolaEfficienzaLive()">
+                    <label style="font-size:12px;font-weight:bold;display:block;margin-bottom:6px;">Volume Finale in Fermentatore (L)</label>
+                    <div class="stepper-wrap">
+                        <button type="button" class="stepper-btn" onclick="stepInput('in-final-vol', -0.5, 1)">−</button>
+                        <input type="number" inputmode="decimal" step="0.01" name="volume_post_bollitura" id="in-final-vol" class="stepper-input"
+                               value="{{ cotta.volume_post_bollitura or (ricetta.volume_target_litri if ricetta else 20) }}" oninput="calcolaEfficienzaLive()">
+                        <button type="button" class="stepper-btn" onclick="stepInput('in-final-vol', 0.5, 1)">+</button>
+                    </div>
                 </div>
                 <div>
-                    <label style="font-size:12px;font-weight:bold;display:block;margin-bottom:4px;">OG Reale Misurata (SG)</label>
-                    <input type="number" step="0.001" name="og_reale" id="in-final-og"
-                           value="{{ cotta.og_reale or stats.og }}"
-                           style="width:100%;padding:10px;border:1px solid var(--border);border-radius:6px;background:var(--input-bg);color:var(--text);font-size:16px;" oninput="calcolaEfficienzaLive()">
+                    <label style="font-size:12px;font-weight:bold;display:block;margin-bottom:6px;">OG Reale Misurata (SG)</label>
+                    <div class="stepper-wrap">
+                        <button type="button" class="stepper-btn" onclick="stepInput('in-final-og', -0.001, 3)">−</button>
+                        <input type="number" inputmode="decimal" step="0.001" name="og_reale" id="in-final-og" class="stepper-input"
+                               value="{{ cotta.og_reale or stats.og }}" oninput="calcolaEfficienzaLive()">
+                        <button type="button" class="stepper-btn" onclick="stepInput('in-final-og', 0.001, 3)">+</button>
+                    </div>
                 </div>
                 <div>
-                    <label style="font-size:12px;font-weight:bold;display:block;margin-bottom:4px;">Efficienza Impianto Reale (%)</label>
-                    <input type="number" step="0.1" name="efficienza_reale" id="in-real-eff"
+                    <label style="font-size:12px;font-weight:bold;display:block;margin-bottom:6px;">pH Mash Misurato (20°C)</label>
+                    <div class="stepper-wrap">
+                        <button type="button" class="stepper-btn" onclick="stepInput('in-final-ph', -0.05, 2)">−</button>
+                        <input type="number" inputmode="decimal" step="0.01" name="ph_mash" id="in-final-ph" class="stepper-input"
+                               value="{{ cotta.ph_mash or stats.ph_mash.ph_stimato }}">
+                        <button type="button" class="stepper-btn" onclick="stepInput('in-final-ph', 0.05, 2)">+</button>
+                    </div>
+                </div>
+                <div>
+                    <label style="font-size:12px;font-weight:bold;display:block;margin-bottom:6px;">Efficienza Impianto Reale (%)</label>
+                    <input type="number" inputmode="decimal" step="0.1" name="efficienza_reale" id="in-real-eff" class="stepper-input"
                            value="{{ cotta.efficienza_reale or (ricetta.efficienza if ricetta else 75) }}"
-                           style="width:100%;padding:10px;border:1px solid var(--border);border-radius:6px;background:var(--input-bg);color:var(--text);font-size:16px;color:#10b981;font-weight:bold;">
-                </div>
-                <div>
-                    <label style="font-size:12px;font-weight:bold;display:block;margin-bottom:4px;">pH Mash Misurato</label>
-                    <input type="number" step="0.01" name="ph_mash" value="{{ cotta.ph_mash or stats.ph_mash.ph_stimato }}"
-                           style="width:100%;padding:10px;border:1px solid var(--border);border-radius:6px;background:var(--input-bg);color:var(--text);font-size:16px;">
+                           style="width:100%;color:#10b981;">
                 </div>
             </div>
 
-            <!-- hidden fields for preboil -->
             <input type="hidden" name="volume_pre_bollitura" id="hidden-preboil-vol" value="{{ cotta.volume_pre_bollitura or stats.volumi.preboil_volume }}">
 
             <div style="display:flex;justify-content:flex-end;gap:12px;margin-top:16px;">
-                <button type="submit" class="btn btn-primary" style="padding:12px 28px;font-size:16px;font-weight:bold;">
-                    💾 Salva Misurazioni & Passa a Fermentazione
+                <button type="submit" class="btn btn-primary" style="width:100%;min-height:54px;font-size:16px;font-weight:800;">
+                    💾 Salva Misurazioni &amp; Torna alla Cotta
                 </button>
             </div>
         </form>
@@ -311,7 +573,136 @@
 </div>
 
 <script>
-// --- AUDIO SYNTHESIZER PER ALLARMI (ZERO FILE ESTERNI) ---
+const COTTA_ID_KEY = "brewday_cotta_{{ cotta.id }}";
+
+function vibrateTap(ms = 15) {
+    if (navigator.vibrate) { try { navigator.vibrate(ms); } catch(e){} }
+}
+
+// ── 1. SCREEN WAKE LOCK API (SCHERMO SEMPRE ACCESO) ─────────────────────────
+let wakeLockSentinel = null;
+let wakeLockDesired = false;
+
+async function requestWakeLock() {
+    if (!("wakeLock" in navigator)) {
+        document.getElementById("lbl-wakelock").textContent = "☀️ WakeLock non supportato dal browser";
+        return;
+    }
+    try {
+        wakeLockSentinel = await navigator.wakeLock.request("screen");
+        wakeLockDesired = true;
+        updateWakeLockUI(true);
+        wakeLockSentinel.addEventListener("release", () => {
+            if (!wakeLockDesired) updateWakeLockUI(false);
+        });
+    } catch (e) {
+        updateWakeLockUI(false);
+    }
+}
+
+async function releaseWakeLock() {
+    wakeLockDesired = false;
+    if (wakeLockSentinel) {
+        try { await wakeLockSentinel.release(); } catch (e) {}
+        wakeLockSentinel = null;
+    }
+    updateWakeLockUI(false);
+}
+
+function updateWakeLockUI(active) {
+    const btn = document.getElementById("btn-wakelock");
+    const lbl = document.getElementById("lbl-wakelock");
+    if (active) {
+        btn.classList.add("active-wake");
+        lbl.textContent = "Schermo Sempre Acceso: ON";
+    } else {
+        btn.classList.remove("active-wake");
+        lbl.textContent = "Tieni Schermo Acceso: OFF";
+    }
+}
+
+function toggleWakeLock() {
+    vibrateTap();
+    if (wakeLockDesired) releaseWakeLock();
+    else requestWakeLock();
+}
+
+// Riattiva WakeLock automaticamente al ritorno sulla scheda (es. dopo una chiamata)
+document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && wakeLockDesired) {
+        requestWakeLock();
+    }
+});
+
+// ── 2. MODALITÀ MANI BAGNATE (TASTI XL) ─────────────────────────────────────
+function applyWetHandsMode(on) {
+    document.body.classList.toggle("wet-hands-mode", on);
+    const btn = document.getElementById("btn-wethands");
+    const lbl = document.getElementById("lbl-wethands");
+    if (on) {
+        btn.classList.add("active-wet");
+        lbl.textContent = "Mani Bagnate (Tasti XL): ON";
+    } else {
+        btn.classList.remove("active-wet");
+        lbl.textContent = "Mani Bagnate (Tasti XL): OFF";
+    }
+    try { localStorage.setItem("birrificio_wet_hands", on ? "1" : "0"); } catch(e){}
+}
+
+function toggleWetHandsMode() {
+    vibrateTap();
+    applyWetHandsMode(!document.body.classList.contains("wet-hands-mode"));
+}
+
+// ── 3. STEPPER TATTILI - / + ────────────────────────────────────────────────
+function stepInput(inputId, delta, decimals) {
+    vibrateTap(12);
+    const el = document.getElementById(inputId);
+    if (!el) return;
+    const cur = parseFloat(String(el.value).replace(",", ".")) || 0;
+    const next = Math.max(0, cur + delta);
+    el.value = next.toFixed(decimals);
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
+// ── 4. CHECKLIST LUPPOLI 1-TAP CON PERSISTENZA ──────────────────────────────
+function toggleHopRow(idx) {
+    vibrateTap(15);
+    const chk = document.getElementById(`hop-chk-${idx}`);
+    if (!chk) return;
+    chk.checked = !chk.checked;
+    syncHopRowVisual(idx);
+}
+
+function syncHopRowVisual(idx) {
+    const chk = document.getElementById(`hop-chk-${idx}`);
+    const row = document.getElementById(`hop-row-${idx}`);
+    if (chk && row) row.classList.toggle("done", chk.checked);
+    try {
+        const state = {};
+        document.querySelectorAll("input[id^='hop-chk-']").forEach(c => {
+            state[c.id] = c.checked;
+        });
+        localStorage.setItem(COTTA_ID_KEY + "_hops", JSON.stringify(state));
+    } catch(e){}
+}
+
+function restoreHopsState() {
+    try {
+        const saved = JSON.parse(localStorage.getItem(COTTA_ID_KEY + "_hops") || "{}");
+        Object.entries(saved).forEach(([id, checked]) => {
+            const chk = document.getElementById(id);
+            if (chk) {
+                chk.checked = !!checked;
+                const idx = id.replace("hop-chk-", "");
+                const row = document.getElementById(`hop-row-${idx}`);
+                if (row) row.classList.toggle("done", chk.checked);
+            }
+        });
+    } catch(e){}
+}
+
+// ── 5. AUDIO SYNTHESIZER PER ALLARMI ────────────────────────────────────────
 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 function playChime() {
     try {
@@ -320,8 +711,8 @@ function playChime() {
         osc.connect(gain);
         gain.connect(audioCtx.destination);
         osc.type = "sine";
-        osc.frequency.setValueAtTime(587.33, audioCtx.currentTime); // D5
-        osc.frequency.setValueAtTime(880, audioCtx.currentTime + 0.15); // A5
+        osc.frequency.setValueAtTime(587.33, audioCtx.currentTime);
+        osc.frequency.setValueAtTime(880, audioCtx.currentTime + 0.15);
         gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
         gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.8);
         osc.start();
@@ -332,15 +723,71 @@ function playChime() {
 function triggerAlarm(msg) {
     playChime();
     const box = document.getElementById("alarm-box");
-    box.innerHTML = `🔔 <strong>${msg}</strong> <button onclick="dismissAlarm()" style="margin-left:12px;background:white;color:#dc2626;border:none;padding:4px 10px;border-radius:4px;cursor:pointer;font-weight:bold;">OK</button>`;
+    box.innerHTML = `🔔 <strong>${msg}</strong> <button onclick="dismissAlarm()" style="margin-left:12px;background:white;color:#dc2626;border:none;padding:8px 14px;border-radius:6px;cursor:pointer;font-weight:900;">OK</button>`;
     box.style.display = "block";
-    if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    vibrateTap([250, 120, 250, 120, 350]);
 }
 function dismissAlarm() {
     document.getElementById("alarm-box").style.display = "none";
 }
 
-// --- MASH STEPS LOGIC ---
+// ── 6. BARRA MINI-TIMER GALLEGGIANTE ────────────────────────────────────────
+let activeTimerMode = null; // "mash" | "boil"
+
+function updateFloatingTimerBar() {
+    const bar = document.getElementById("floating-timer-bar");
+    const badge = document.getElementById("ft-badge");
+    const clock = document.getElementById("ft-clock");
+    const meta = document.getElementById("ft-meta");
+    const btn = document.getElementById("ft-toggle-btn");
+
+    if (!activeTimerMode) {
+        bar.style.display = "none";
+        return;
+    }
+
+    const isRunning = activeTimerMode === "mash" ? !!mashTimerInterval : !!boilTimerInterval;
+    bar.style.display = "block";
+    btn.textContent = isRunning ? "⏸" : "▶";
+
+    if (activeTimerMode === "mash") {
+        const m = Math.floor(mashSecondsRemaining / 60);
+        const s = mashSecondsRemaining % 60;
+        badge.textContent = "🌡️ MASH";
+        badge.className = "badge badge-amber";
+        clock.style.color = "#f59e0b";
+        clock.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+        const st = MASH_STEPS[currentStepIdx] || {};
+        meta.textContent = `Step ${currentStepIdx + 1}: ${st.nome || st.name || 'Mash'} (${st.temp_gradi || st.temp || 67}°C)`;
+    } else {
+        const m = Math.floor(boilSecondsRemaining / 60);
+        const s = boilSecondsRemaining % 60;
+        badge.textContent = "🔥 BOIL";
+        badge.className = "badge badge-red";
+        clock.style.color = "#ef4444";
+        clock.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+        meta.textContent = document.getElementById("boil-next-hop")?.textContent || "Bollitura in corso";
+    }
+}
+
+function toggleActiveFloatingTimer() {
+    vibrateTap();
+    if (activeTimerMode === "mash") {
+        if (mashTimerInterval) pauseMashTimer();
+        else startMashTimer();
+    } else if (activeTimerMode === "boil") {
+        if (boilTimerInterval) pauseBoilTimer();
+        else startBoilTimer();
+    }
+}
+
+function scrollToActiveTimer() {
+    const id = activeTimerMode === "boil" ? "card-boil-timer" : "card-mash-timer";
+    const el = document.getElementById(id);
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+// ── 7. MASH STEPS LOGIC ─────────────────────────────────────────────────────
 const MASH_STEPS = {{ mash_steps|tojson }};
 let currentStepIdx = 0;
 let mashSecondsRemaining = (MASH_STEPS[0] ? (MASH_STEPS[0].durata_min || MASH_STEPS[0].durata || 60) : 60) * 60;
@@ -350,10 +797,18 @@ function updateMashDisplay() {
     const m = Math.floor(mashSecondsRemaining / 60);
     const s = mashSecondsRemaining % 60;
     document.getElementById("mash-timer-display").textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    if (activeTimerMode === "mash") updateFloatingTimerBar();
+}
+
+function adjustMashTimer(deltaSec) {
+    vibrateTap(12);
+    mashSecondsRemaining = Math.max(0, mashSecondsRemaining + deltaSec);
+    updateMashDisplay();
 }
 
 function selectMashStep(idx) {
     if (idx < 0 || idx >= MASH_STEPS.length) return;
+    vibrateTap();
     pauseMashTimer();
     currentStepIdx = idx;
     const st = MASH_STEPS[idx];
@@ -379,10 +834,14 @@ function selectMashStep(idx) {
 }
 
 function startMashTimer() {
+    vibrateTap();
     if (audioCtx.state === 'suspended') audioCtx.resume();
+    if (!wakeLockDesired && "wakeLock" in navigator) requestWakeLock();
     if (mashTimerInterval) return;
+    activeTimerMode = "mash";
     document.getElementById("mash-btn-start").style.display = "none";
     document.getElementById("mash-btn-pause").style.display = "inline-block";
+    updateFloatingTimerBar();
     mashTimerInterval = setInterval(() => {
         if (mashSecondsRemaining > 0) {
             mashSecondsRemaining--;
@@ -401,9 +860,11 @@ function pauseMashTimer() {
     }
     document.getElementById("mash-btn-start").style.display = "inline-block";
     document.getElementById("mash-btn-pause").style.display = "none";
+    updateFloatingTimerBar();
 }
 
 function resetMashTimer() {
+    vibrateTap();
     pauseMashTimer();
     const st = MASH_STEPS[currentStepIdx] || {};
     mashSecondsRemaining = (st.durata_min || st.durata || 60) * 60;
@@ -414,12 +875,12 @@ function nextMashStep() {
     if (currentStepIdx + 1 < MASH_STEPS.length) {
         selectMashStep(currentStepIdx + 1);
     } else {
-        triggerAlarm("Tutti gli step di ammostamento completati! Procedere con il lavaggio (Sparge).");
+        triggerAlarm("Tutti gli step di ammostamento completati! Procedere con lo Sparge.");
     }
 }
 updateMashDisplay();
 
-// --- BOIL TIMER & HOP ALARMS ---
+// ── 8. BOIL TIMER & HOP ALARMS ──────────────────────────────────────────────
 let boilSecondsRemaining = 60 * 60;
 let boilTimerInterval = null;
 const HOPS = {{ luppoli|tojson }};
@@ -429,7 +890,6 @@ function updateBoilDisplay() {
     const s = boilSecondsRemaining % 60;
     document.getElementById("boil-timer-display").textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
 
-    // Controlla prossimo luppolo
     const minsLeft = Math.ceil(boilSecondsRemaining / 60);
     const nextHop = HOPS.find(h => (h.time_min || 0) <= minsLeft && (h.hop_use || 'Boil') !== 'Dry Hop');
     if (nextHop) {
@@ -437,26 +897,36 @@ function updateBoilDisplay() {
     } else {
         document.getElementById("boil-next-hop").textContent = "Nessun'altra gittata programmata.";
     }
+    if (activeTimerMode === "boil") updateFloatingTimerBar();
+}
+
+function adjustBoilTimer(deltaSec) {
+    vibrateTap(12);
+    boilSecondsRemaining = Math.max(0, boilSecondsRemaining + deltaSec);
+    updateBoilDisplay();
 }
 
 function startBoilTimer() {
+    vibrateTap();
     if (audioCtx.state === 'suspended') audioCtx.resume();
+    if (!wakeLockDesired && "wakeLock" in navigator) requestWakeLock();
     if (boilTimerInterval) return;
+    activeTimerMode = "boil";
     document.getElementById("boil-btn-start").style.display = "none";
     document.getElementById("boil-btn-pause").style.display = "inline-block";
+    updateFloatingTimerBar();
     boilTimerInterval = setInterval(() => {
         if (boilSecondsRemaining > 0) {
             boilSecondsRemaining--;
             updateBoilDisplay();
 
-            // Allarme gittata esatta
             HOPS.forEach((h, idx) => {
                 if ((h.hop_use || 'Boil') !== 'Dry Hop') {
                     const tSec = (h.time_min || 0) * 60;
                     if (boilSecondsRemaining === tSec) {
                         triggerAlarm(`Gittata Luppolo: ${h.nome} (${h.quantita}g) adesso!`);
                         const chk = document.getElementById(`hop-chk-${idx}`);
-                        if (chk) chk.checked = true;
+                        if (chk) { chk.checked = true; syncHopRowVisual(idx); }
                     }
                 }
             });
@@ -474,16 +944,18 @@ function pauseBoilTimer() {
     }
     document.getElementById("boil-btn-start").style.display = "inline-block";
     document.getElementById("boil-btn-pause").style.display = "none";
+    updateFloatingTimerBar();
 }
 
 function resetBoilTimer() {
+    vibrateTap();
     pauseBoilTimer();
     boilSecondsRemaining = 60 * 60;
     updateBoilDisplay();
 }
 updateBoilDisplay();
 
-// --- LIVE EFFICIENCY CALCULATION ---
+// ── 9. LIVE EFFICIENCY CALCULATION ──────────────────────────────────────────
 const POTENTIAL_PTS_TOT = {{ punti_potenziali_tot or 0 }};
 const TARGET_PREBOIL_PTS = {{ ((stats.volumi.preboil_og or 1.050) - 1.0) * 1000 * (stats.volumi.preboil_volume or 25) }};
 const TARGET_EFF = {{ (ricetta.efficienza if ricetta and ricetta.efficienza else 75) }};
@@ -527,6 +999,13 @@ function calcolaEfficienzaLive() {
         }
     }
 }
-calcolaEfficienzaLive();
+
+document.addEventListener("DOMContentLoaded", () => {
+    calcolaEfficienzaLive();
+    restoreHopsState();
+    try {
+        if (localStorage.getItem("birrificio_wet_hands") === "1") applyWetHandsMode(true);
+    } catch(e){}
+});
 </script>
 {% endblock %}

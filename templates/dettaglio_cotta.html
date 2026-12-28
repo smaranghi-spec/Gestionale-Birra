@@ -39,6 +39,52 @@
 .ai-input-row{display:flex;gap:6px;padding:8px;border-top:1px solid var(--border);}
 .ai-fab{position:fixed;bottom:20px;right:16px;width:52px;height:52px;border-radius:50%;background:var(--amber);border:none;cursor:pointer;font-size:20px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(245,158,11,.4);z-index:201;transition:.2s;}
 .ai-fab:hover{transform:scale(1.08);}
+/* Sala Cotta & Mani Bagnate (Mobile UX) */
+.salacotta-bar {
+  display:flex; gap:8px; flex-wrap:wrap; align-items:center;
+  margin-bottom:14px; padding:8px 10px;
+  background:var(--panel); border:1px solid var(--border); border-radius:10px;
+}
+.sc-toggle-btn {
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  padding:8px 13px; border-radius:8px; border:1px solid var(--border);
+  background:var(--card); color:var(--text); font-size:12px; font-weight:700;
+  cursor:pointer; transition:all .15s; min-height:40px; flex:1 1 auto;
+}
+.sc-toggle-btn:hover { border-color:var(--amber); }
+.sc-toggle-btn.active { background:rgba(63,185,80,.15); border-color:var(--green); color:var(--green); }
+.sc-toggle-btn.wet-active { background:rgba(245,158,11,.18); border-color:var(--amber); color:var(--amber); }
+
+.stepper-wrap {
+  display:flex; align-items:stretch; gap:5px; width:100%;
+}
+.stepper-btn {
+  flex:0 0 42px; min-height:40px; border-radius:7px;
+  border:1px solid var(--border); background:var(--card); color:var(--text);
+  font-size:18px; font-weight:800; cursor:pointer;
+  display:inline-flex; align-items:center; justify-content:center;
+  user-select:none; -webkit-tap-highlight-color:transparent; transition:all .1s;
+}
+.stepper-btn:active { transform:scale(.93); background:var(--amber); color:#000; border-color:var(--amber); }
+.stepper-input {
+  flex:1; min-width:0; text-align:center; font-weight:700;
+}
+
+/* Modalità Mani Bagnate (Tasti XL 52px+) */
+body.wet-hands-mode .sc-toggle-btn { min-height:50px; font-size:14px; }
+body.wet-hands-mode .stab { min-height:50px !important; padding:12px 18px !important; font-size:14px !important; }
+body.wet-hands-mode .btn, body.wet-hands-mode .btn-avanza { min-height:52px !important; font-size:15px !important; padding:12px 18px !important; }
+body.wet-hands-mode .stepper-btn { flex:0 0 54px; min-height:52px; font-size:24px; }
+body.wet-hands-mode .stepper-input,
+body.wet-hands-mode .form-section input,
+body.wet-hands-mode .form-section select,
+body.wet-hands-mode #form-ferm-rapido input,
+body.wet-hands-mode #form-ferm-rapido select {
+  min-height:52px !important; font-size:18px !important;
+}
+body.wet-hands-mode .fase-step { padding:14px 8px; font-size:11px; min-width:88px; }
+body.wet-hands-mode input[type="checkbox"] { width:26px !important; height:26px !important; }
+
 @media(max-width:768px){
   .kpi-row{grid-template-columns:repeat(2,1fr); gap:8px;}
   .kpi{padding:10px 8px;}
@@ -52,6 +98,8 @@
   .fase-pipeline::-webkit-scrollbar { display:none; }
   .cotta-header-actions { display:flex; flex-wrap:wrap; gap:6px; width:100%; }
   .cotta-header-actions .btn, .cotta-header-actions button { flex:1 1 calc(50% - 6px); min-height:42px; display:inline-flex; align-items:center; justify-content:center; text-align:center; }
+  .form-section input, .form-section select, .form-section textarea, #form-ferm-rapido input, #form-ferm-rapido select { font-size:16px !important; }
+  .stepper-btn { flex:0 0 46px; min-height:44px; font-size:20px; }
 }
 {% endblock %}
 {% block content %}
@@ -76,6 +124,19 @@
     <button onclick="pushBrewMonk({{ cotta.ricetta_id }}, this)" style="background:transparent;border:1px solid var(--amber);color:var(--amber);border-radius:6px;padding:5px 10px;font-size:11px;cursor:pointer;">🍺 Push BrewMonk</button>
     {% endif %}
   </div>
+</div>
+
+<!-- Barra Rapida Sala Cotta (Wake Lock + Mani Bagnate XL + Timer Live) -->
+<div class="salacotta-bar">
+  <button type="button" id="btn-wakelock" class="sc-toggle-btn" onclick="toggleWakeLock()" title="Impedisce lo spegnimento automatico dello schermo mentre controlli la cotta">
+    ☀️ Schermo Acceso: <strong id="lbl-wakelock">OFF</strong>
+  </button>
+  <button type="button" id="btn-wethands" class="sc-toggle-btn" onclick="toggleWetHandsMode()" title="Ingrandisce tasti, stepper e input per l'uso comodo con mani bagnate o guanti">
+    🧤 Mani Bagnate (XL): <strong id="lbl-wethands">OFF</strong>
+  </button>
+  <a href="/cotte/{{ cotta.id }}/brew-day" class="sc-toggle-btn" style="text-decoration:none;border-color:var(--amber);color:var(--amber);">
+    ⏱️ Apri Timer Brew Day
+  </a>
 </div>
 
 <!-- Pipeline fasi interattiva (1-Click cambio fase) -->
@@ -252,10 +313,38 @@
   <div class="form-section">
     <h4>🌾 Ammostamento (Mash)</h4>
     <div class="form-grid">
-      <div class="form-row"><label>Temp. mash (°C)</label><input type="number" step="0.5" name="temp_mash_gradi" value="{{ cotta.temp_mash_gradi or '' }}" placeholder="67"></div>
-      <div class="form-row"><label>pH mash (target 5.2–5.5)</label><input type="number" step="0.01" name="ph_mash" value="{{ cotta.ph_mash or '' }}" placeholder="5.35"></div>
-      <div class="form-row"><label>pH pre-bollitura</label><input type="number" step="0.01" name="ph_pre_bollitura" value="{{ cotta.ph_pre_bollitura or '' }}" placeholder="5.2"></div>
-      <div class="form-row"><label>Durata bollitura (min)</label><input type="number" name="durata_bollitura_min" value="{{ cotta.durata_bollitura_min or 60 }}" placeholder="60"></div>
+      <div class="form-row">
+        <label>Temp. mash (°C)</label>
+        <div class="stepper-wrap">
+          <button type="button" class="stepper-btn" onclick="stepCottaInput('inp-temp-mash', -0.5, 1, 67)" aria-label="Diminuisci temperatura mash">−</button>
+          <input type="number" id="inp-temp-mash" class="stepper-input" step="0.5" inputmode="decimal" name="temp_mash_gradi" value="{{ cotta.temp_mash_gradi or '' }}" placeholder="67">
+          <button type="button" class="stepper-btn" onclick="stepCottaInput('inp-temp-mash', 0.5, 1, 67)" aria-label="Aumenta temperatura mash">+</button>
+        </div>
+      </div>
+      <div class="form-row">
+        <label>pH mash (target 5.2–5.5)</label>
+        <div class="stepper-wrap">
+          <button type="button" class="stepper-btn" onclick="stepCottaInput('inp-ph-mash', -0.05, 2, 5.35)" aria-label="Diminuisci pH mash">−</button>
+          <input type="number" id="inp-ph-mash" class="stepper-input" step="0.01" inputmode="decimal" name="ph_mash" value="{{ cotta.ph_mash or '' }}" placeholder="5.35">
+          <button type="button" class="stepper-btn" onclick="stepCottaInput('inp-ph-mash', 0.05, 2, 5.35)" aria-label="Aumenta pH mash">+</button>
+        </div>
+      </div>
+      <div class="form-row">
+        <label>pH pre-bollitura</label>
+        <div class="stepper-wrap">
+          <button type="button" class="stepper-btn" onclick="stepCottaInput('inp-ph-preboil', -0.05, 2, 5.20)" aria-label="Diminuisci pH pre-bollitura">−</button>
+          <input type="number" id="inp-ph-preboil" class="stepper-input" step="0.01" inputmode="decimal" name="ph_pre_bollitura" value="{{ cotta.ph_pre_bollitura or '' }}" placeholder="5.20">
+          <button type="button" class="stepper-btn" onclick="stepCottaInput('inp-ph-preboil', 0.05, 2, 5.20)" aria-label="Aumenta pH pre-bollitura">+</button>
+        </div>
+      </div>
+      <div class="form-row">
+        <label>Durata bollitura (min)</label>
+        <div class="stepper-wrap">
+          <button type="button" class="stepper-btn" onclick="stepCottaInput('inp-durata-boil', -5, 0, 60)" aria-label="Diminuisci bollitura">−</button>
+          <input type="number" id="inp-durata-boil" class="stepper-input" inputmode="numeric" name="durata_bollitura_min" value="{{ cotta.durata_bollitura_min or 60 }}" placeholder="60">
+          <button type="button" class="stepper-btn" onclick="stepCottaInput('inp-durata-boil', 5, 0, 60)" aria-label="Aumenta bollitura">+</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -267,10 +356,31 @@
       </span>
     </div>
     <div class="form-grid">
-      <div class="form-row"><label>Vol. pre-bollitura (L) [Tgt: {{ litri_pre_boil }}L]</label><input type="number" step="0.01" id="inp-vol-preboil" name="volume_pre_bollitura" value="{{ cotta.volume_pre_bollitura or '' }}" placeholder="{{ litri_pre_boil or 26 }}" oninput="calcolaEfficienzaCottaLive()"></div>
-      <div class="form-row"><label>Vol. post-bollitura (L) [Tgt: {{ vol_target }}L]</label><input type="number" step="0.01" id="inp-vol-postboil" name="volume_post_bollitura" value="{{ cotta.volume_post_bollitura or '' }}" placeholder="{{ vol_target or 20 }}" oninput="calcolaEfficienzaCottaLive()"></div>
-      <div class="form-row"><label>OG Reale [Tgt: {{ stats_target.og or '1.050' }}]</label><input type="number" step="0.001" id="inp-og-brewday" name="og_reale" value="{{ cotta.og_reale or '' }}" placeholder="{{ stats_target.og or '1.050' }}" oninput="calcolaEfficienzaCottaLive()"></div>
-      <div class="form-row"><label>Efficienza reale (%)</label><input type="number" step="0.1" id="inp-eff-reale" name="efficienza_reale" value="{{ cotta.efficienza_reale or '' }}" placeholder="Calcolata in tempo reale" style="font-weight:700;color:var(--green);"></div>
+      <div class="form-row">
+        <label>Vol. pre-bollitura (L) [Tgt: {{ litri_pre_boil }}L]</label>
+        <div class="stepper-wrap">
+          <button type="button" class="stepper-btn" onclick="stepCottaInput('inp-vol-preboil', -0.5, 2, {{ litri_pre_boil or 26 }})" aria-label="Diminuisci volume pre-bollitura">−</button>
+          <input type="number" step="0.01" inputmode="decimal" class="stepper-input" id="inp-vol-preboil" name="volume_pre_bollitura" value="{{ cotta.volume_pre_bollitura or '' }}" placeholder="{{ litri_pre_boil or 26 }}" oninput="calcolaEfficienzaCottaLive()">
+          <button type="button" class="stepper-btn" onclick="stepCottaInput('inp-vol-preboil', 0.5, 2, {{ litri_pre_boil or 26 }})" aria-label="Aumenta volume pre-bollitura">+</button>
+        </div>
+      </div>
+      <div class="form-row">
+        <label>Vol. post-bollitura (L) [Tgt: {{ vol_target }}L]</label>
+        <div class="stepper-wrap">
+          <button type="button" class="stepper-btn" onclick="stepCottaInput('inp-vol-postboil', -0.5, 2, {{ vol_target or 20 }})" aria-label="Diminuisci volume post-bollitura">−</button>
+          <input type="number" step="0.01" inputmode="decimal" class="stepper-input" id="inp-vol-postboil" name="volume_post_bollitura" value="{{ cotta.volume_post_bollitura or '' }}" placeholder="{{ vol_target or 20 }}" oninput="calcolaEfficienzaCottaLive()">
+          <button type="button" class="stepper-btn" onclick="stepCottaInput('inp-vol-postboil', 0.5, 2, {{ vol_target or 20 }})" aria-label="Aumenta volume post-bollitura">+</button>
+        </div>
+      </div>
+      <div class="form-row">
+        <label>OG Reale [Tgt: {{ stats_target.og or '1.050' }}]</label>
+        <div class="stepper-wrap">
+          <button type="button" class="stepper-btn" onclick="stepCottaInput('inp-og-brewday', -0.001, 3, {{ stats_target.og if (stats_target.og and stats_target.og != '—') else 1.050 }})" aria-label="Diminuisci OG reale">−</button>
+          <input type="number" step="0.001" inputmode="decimal" class="stepper-input" id="inp-og-brewday" name="og_reale" value="{{ cotta.og_reale or '' }}" placeholder="{{ stats_target.og or '1.050' }}" oninput="calcolaEfficienzaCottaLive()">
+          <button type="button" class="stepper-btn" onclick="stepCottaInput('inp-og-brewday', 0.001, 3, {{ stats_target.og if (stats_target.og and stats_target.og != '—') else 1.050 }})" aria-label="Aumenta OG reale">+</button>
+        </div>
+      </div>
+      <div class="form-row"><label>Efficienza reale (%)</label><input type="number" step="0.1" inputmode="decimal" id="inp-eff-reale" name="efficienza_reale" value="{{ cotta.efficienza_reale or '' }}" placeholder="Calcolata in tempo reale" style="font-weight:700;color:var(--green);"></div>
     </div>
   </div>
 
@@ -363,27 +473,31 @@
     {% endif %}
 
     <!-- Form rapido inserimento lettura densimetro/temperatura -->
-    <form method="post" action="/cotte/{{ cotta.id }}/log" style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;padding-top:10px;border-top:1px solid rgba(48,54,61,0.5);">
+    <form id="form-ferm-rapido" method="post" action="/cotte/{{ cotta.id }}/log" style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;padding-top:10px;border-top:1px solid rgba(48,54,61,0.5);">
       <input type="hidden" name="tipo" value="misura">
       <input type="hidden" name="descrizione" value="Lettura densimetro / temperatura">
       <input type="hidden" name="fase" value="fermentazione">
       <input type="hidden" name="tab_attiva" value="ferm">
-      <div style="width:140px;">
+      <div style="width:140px;flex:0 1 140px;">
         <label style="font-size:10px;color:var(--muted);display:block;margin-bottom:3px;text-transform:uppercase;">Data *</label>
         <input type="date" name="data_lettura" value="{{ oggi }}" required style="width:100%;padding:6px 8px;background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:13px;">
       </div>
-      <div style="flex:1;min-width:110px;">
+      <div style="flex:1.4;min-width:190px;">
         <label style="font-size:10px;color:var(--muted);display:block;margin-bottom:3px;text-transform:uppercase;">Valore *</label>
-        <input type="number" step="0.001" id="inp-rapido-valore" name="valore" placeholder="es. 1.020 o 20.5" required style="width:100%;padding:6px 10px;background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:13px;">
+        <div class="stepper-wrap">
+          <button type="button" class="stepper-btn" onclick="stepQuickFerm(-1)" aria-label="Diminuisci valore lettura">−</button>
+          <input type="number" step="0.001" inputmode="decimal" class="stepper-input" id="inp-rapido-valore" name="valore" placeholder="es. 1.020" required style="width:100%;padding:6px 8px;background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:14px;">
+          <button type="button" class="stepper-btn" onclick="stepQuickFerm(1)" aria-label="Aumenta valore lettura">+</button>
+        </div>
       </div>
-      <div style="width:105px;">
+      <div style="width:115px;flex:0 1 115px;">
         <label style="font-size:10px;color:var(--muted);display:block;margin-bottom:3px;text-transform:uppercase;">Unità</label>
-        <select name="unita" id="sel-rapido-unita" style="width:100%;padding:6px 8px;background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:13px;">
+        <select name="unita" id="sel-rapido-unita" onchange="updateQuickFermUnit()" style="width:100%;padding:6px 8px;background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:13px;">
           <option value="SG">SG (Densità)</option>
           <option value="°C">°C (Temp)</option>
         </select>
       </div>
-      <div style="flex:1.4;min-width:130px;">
+      <div style="flex:1.3;min-width:130px;">
         <label style="font-size:10px;color:var(--muted);display:block;margin-bottom:3px;text-transform:uppercase;">Note (opzionale)</label>
         <input type="text" name="note" placeholder="es. Krausen alto, odore fruttato..." style="width:100%;padding:6px 10px;background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:13px;">
       </div>
@@ -1489,5 +1603,124 @@ async function pushBrewMonk(rid, btn) {
     btn.textContent = d.ok ? '✓ Inviata' : '✗ Errore';
   } catch(e) { btn.textContent='✗ Errore'; }
 }
+
+// ── MODALITÀ SALA COTTA (Wake Lock + Mani Bagnate XL + Stepper) ──
+let wakeLockSentinel = null;
+let wakeLockWanted = false;
+
+async function toggleWakeLock() {
+  const btn = document.getElementById('btn-wakelock');
+  const lbl = document.getElementById('lbl-wakelock');
+  if (!('wakeLock' in navigator)) {
+    if (lbl) lbl.textContent = 'NON SUPP.';
+    alert('Il tuo browser non supporta Screen Wake Lock. Su iOS assicurati di usare Safari 16.4+ o aggiungi l\'app alla schermata Home.');
+    return;
+  }
+  if (wakeLockWanted && wakeLockSentinel) {
+    wakeLockWanted = false;
+    try { await wakeLockSentinel.release(); } catch(e) {}
+    wakeLockSentinel = null;
+    if (btn) btn.classList.remove('active');
+    if (lbl) lbl.textContent = 'OFF';
+    return;
+  }
+  wakeLockWanted = true;
+  await acquireWakeLock();
+}
+
+async function acquireWakeLock() {
+  const btn = document.getElementById('btn-wakelock');
+  const lbl = document.getElementById('lbl-wakelock');
+  try {
+    wakeLockSentinel = await navigator.wakeLock.request('screen');
+    if (btn) btn.classList.add('active');
+    if (lbl) lbl.textContent = 'ON';
+    if (navigator.vibrate) navigator.vibrate(25);
+    wakeLockSentinel.addEventListener('release', () => {
+      if (!wakeLockWanted) {
+        if (btn) btn.classList.remove('active');
+        if (lbl) lbl.textContent = 'OFF';
+      }
+    });
+  } catch(e) {
+    wakeLockWanted = false;
+    if (btn) btn.classList.remove('active');
+    if (lbl) lbl.textContent = 'OFF';
+  }
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && wakeLockWanted) {
+    acquireWakeLock();
+  }
+});
+
+const WET_HANDS_KEY = 'birrificio_wet_hands';
+function applyWetHandsMode(enabled) {
+  document.body.classList.toggle('wet-hands-mode', !!enabled);
+  const btn = document.getElementById('btn-wethands');
+  const lbl = document.getElementById('lbl-wethands');
+  if (btn) btn.classList.toggle('wet-active', !!enabled);
+  if (lbl) lbl.textContent = enabled ? 'ON' : 'OFF';
+}
+function toggleWetHandsMode() {
+  const next = !document.body.classList.contains('wet-hands-mode');
+  try { localStorage.setItem(WET_HANDS_KEY, next ? '1' : '0'); } catch(e) {}
+  applyWetHandsMode(next);
+  if (navigator.vibrate) navigator.vibrate(20);
+}
+try {
+  if (localStorage.getItem(WET_HANDS_KEY) === '1') applyWetHandsMode(true);
+} catch(e) {}
+
+function stepCottaInput(id, delta, decimals, fallbackVal) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  let cur = parseFloat(el.value);
+  if (isNaN(cur)) {
+    cur = (fallbackVal !== undefined && !isNaN(parseFloat(fallbackVal)))
+      ? parseFloat(fallbackVal)
+      : (parseFloat(el.placeholder) || 0);
+  }
+  const next = Math.max(0, cur + delta);
+  el.value = next.toFixed(decimals);
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+  if (navigator.vibrate) navigator.vibrate(15);
+}
+
+const FERM_DEFAULT_SG = {{ (misure_sg[-1].v if misure_sg else (cotta.fg_reale or cotta.og_reale or (stats_target.og if (stats_target.og and stats_target.og != '—') else 1.020))) }};
+const FERM_DEFAULT_TEMP = {{ (misure_temp[-1].v if misure_temp else 20.0) }};
+
+function updateQuickFermUnit() {
+  const sel = document.getElementById('sel-rapido-unita');
+  const inp = document.getElementById('inp-rapido-valore');
+  if (!sel || !inp) return;
+  if (sel.value === 'SG') {
+    inp.step = '0.001';
+    inp.placeholder = 'es. ' + Number(FERM_DEFAULT_SG).toFixed(3);
+  } else {
+    inp.step = '0.5';
+    inp.placeholder = 'es. ' + Number(FERM_DEFAULT_TEMP).toFixed(1);
+  }
+}
+
+function stepQuickFerm(dir) {
+  const sel = document.getElementById('sel-rapido-unita');
+  const inp = document.getElementById('inp-rapido-valore');
+  if (!sel || !inp) return;
+  const isSG = sel.value === 'SG';
+  const step = isSG ? 0.001 : 0.5;
+  const dec = isSG ? 3 : 1;
+  let cur = parseFloat(inp.value);
+  if (isNaN(cur)) {
+    cur = isSG ? Number(FERM_DEFAULT_SG) : Number(FERM_DEFAULT_TEMP);
+    inp.value = cur.toFixed(dec);
+  } else {
+    const next = Math.max(isSG ? 0.980 : -5.0, cur + dir * step);
+    inp.value = next.toFixed(dec);
+  }
+  if (navigator.vibrate) navigator.vibrate(15);
+}
+updateQuickFermUnit();
 </script>
 {% endblock %}
