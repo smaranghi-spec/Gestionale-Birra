@@ -14,8 +14,9 @@
     { "src": "/static/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
   ],
   "shortcuts": [
-    { "name": "Cotte", "url": "/cotte" },
-    { "name": "Ricette", "url": "/ricette/html" },
-    { "name": "Inventario", "url": "/inventario" }
+    { "name": "Cotte & Brew Day", "short_name": "Cotte", "url": "/cotte" },
+    { "name": "Ricette", "short_name": "Ricette", "url": "/ricette/html" },
+    { "name": "Inventario", "short_name": "Magazzino", "url": "/inventario" },
+    { "name": "Strumenti Birrari", "short_name": "Strumenti", "url": "/strumenti" }
   ]
 }

@@ -201,6 +201,33 @@
       border-bottom: 1px solid var(--border);
       display: flex; gap: 8px; align-items: center;
     }
+    /* Banner Connessione Offline / Sync + Banner Installa PWA */
+    .net-banner {
+      display: none;
+      position: sticky; top: 52px; z-index: 95;
+      padding: 8px 14px; font-size: 12px; font-weight: 700;
+      align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      border-bottom: 1px solid;
+    }
+    .net-banner.offline {
+      display: flex;
+      background: rgba(248, 81, 73, 0.16); color: #ff7b72; border-color: rgba(248, 81, 73, 0.45);
+    }
+    .net-banner.synced {
+      display: flex;
+      background: rgba(63, 185, 80, 0.16); color: #3fb950; border-color: rgba(63, 185, 80, 0.45);
+    }
+    .net-banner.pending {
+      display: flex;
+      background: rgba(245, 158, 11, 0.16); color: #f59e0b; border-color: rgba(245, 158, 11, 0.45);
+    }
+    .pwa-install-card {
+      display: none; margin: 10px 14px 4px; padding: 11px 13px;
+      background: linear-gradient(135deg, rgba(245,158,11,.15), rgba(28,35,51,.95));
+      border: 1px solid var(--amber); border-radius: 10px;
+      align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .pwa-install-card.show { display: flex; }
 
     @media(max-width:768px) {
       h1 { font-size: 1.35rem !important; }
@@ -683,6 +710,12 @@
   </div>
 </nav>
 
+<!-- Banner live stato rete / coda offline -->
+<div id="net-status-banner" class="net-banner" role="status" aria-live="polite">
+  <span id="net-status-text"></span>
+  <button type="button" id="net-sync-btn" class="btn btn-primary btn-xs" style="display:none;" onclick="syncOfflineQueue(true)">↻ Sincronizza ora</button>
+</div>
+
 <!-- Mobile menu -->
 <div class="mobile-menu" id="mobile-menu" onclick="if(event.target===this)closeMM()">
   <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--border);background:var(--panel);">
@@ -692,6 +725,14 @@
   <div class="mm-search-wrap">
     <input type="search" id="mm-search" placeholder="🔍 Filtra sezioni (es. acqua, cotte, vendite...)" oninput="filterMobileMenu(this.value)" enterkeyhint="search" style="flex:1;margin:0;min-height:40px;padding:8px 12px;font-size:16px !important;">
     <button type="button" id="mm-search-clear" onclick="clearMobileMenuSearch()" style="display:none;background:var(--card);border:1px solid var(--border);color:var(--muted);border-radius:8px;min-width:40px;min-height:40px;cursor:pointer;font-size:15px;">✕</button>
+  </div>
+  <!-- Banner Installa App (Android/Chrome + guida iOS Safari) -->
+  <div id="pwa-install-mm" class="pwa-install-card">
+    <div style="font-size:12px;line-height:1.35;">
+      <strong style="color:var(--amber);display:block;">📲 Installa come App</strong>
+      <span id="pwa-install-sub" style="color:var(--muted);">Accesso rapido a schermo intero dalla Home</span>
+    </div>
+    <button type="button" id="pwa-install-btn" class="btn btn-primary btn-xs" onclick="triggerPwaInstall()" style="min-height:36px;flex-shrink:0;">Installa</button>
   </div>
   <div class="mobile-section">Produzione</div>
   <a href="/" onclick="closeMM()">🏠 Dashboard</a>
@@ -932,13 +973,21 @@ async function submitQuickReading() {
     if (msg) { msg.style.color = 'var(--red)'; msg.textContent = 'Inserisci un valore (o premi + / −).'; }
     return;
   }
+  const payload = { cotta_id: c.id, cotta_nome: c.nome, valore: inp.value.trim().replace(',', '.'), unita: unit, queued_at: new Date().toISOString() };
+  if (!navigator.onLine) {
+    enqueueOfflineReading(payload);
+    if (msg) { msg.style.color = 'var(--amber)'; msg.textContent = `⏳ Offline: salvato ${payload.valore} ${unit} in coda! Verrà inviato appena torna il segnale.`; }
+    inp.value = '';
+    if (navigator.vibrate) try { navigator.vibrate([20, 30, 20]); } catch(e) {}
+    return;
+  }
   btn.disabled = true;
   btn.textContent = '…';
   try {
     const r = await fetch('/api/mobile/quick-reading', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ cotta_id: c.id, valore: inp.value.trim(), unita: unit })
+      body: JSON.stringify({ cotta_id: c.id, valore: payload.valore, unita: unit })
     });
     const d = await r.json();
     if (d.ok) {
@@ -955,12 +1004,144 @@ async function submitQuickReading() {
       if (msg) { msg.style.color = 'var(--red)'; msg.textContent = d.error || 'Errore salvataggio.'; }
     }
   } catch (e) {
-    if (msg) { msg.style.color = 'var(--red)'; msg.textContent = 'Errore di rete.'; }
+    enqueueOfflineReading(payload);
+    if (msg) { msg.style.color = 'var(--amber)'; msg.textContent = `⏳ Rete instabile: salvato ${payload.valore} ${unit} in coda offline.`; }
+    inp.value = '';
   } finally {
     btn.disabled = false;
     btn.textContent = '✓ Salva';
   }
 }
+
+// ── STATO RETE + CODA OFFLINE LETTURE SG/°C ──────────────
+const OFFLINE_QUEUE_KEY = 'birrificio_offline_queue';
+function getOfflineQueue() {
+  try {
+    const arr = JSON.parse(localStorage.getItem(OFFLINE_QUEUE_KEY) || '[]');
+    return Array.isArray(arr) ? arr : [];
+  } catch (e) { return []; }
+}
+function saveOfflineQueue(arr) {
+  try { localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(arr)); } catch (e) {}
+  updateNetBanner();
+}
+function enqueueOfflineReading(item) {
+  const q = getOfflineQueue();
+  q.push(item);
+  saveOfflineQueue(q);
+}
+function updateNetBanner(syncedCount) {
+  const banner = document.getElementById('net-status-banner');
+  const txt = document.getElementById('net-status-text');
+  const btn = document.getElementById('net-sync-btn');
+  if (!banner || !txt) return;
+  const q = getOfflineQueue();
+  banner.className = 'net-banner';
+  if (btn) btn.style.display = 'none';
+
+  if (!navigator.onLine) {
+    banner.classList.add('offline');
+    txt.textContent = q.length
+      ? `📡 Sei offline · ${q.length} lettur${q.length === 1 ? 'a' : 'e'} in coda pronta al rientro del segnale`
+      : '📡 Sei offline — Le letture rapide dal tasto + verranno messe in coda automaticamente';
+  } else if (syncedCount && syncedCount > 0) {
+    banner.classList.add('synced');
+    txt.textContent = `✅ Connessione attiva · Sincronizzat${syncedCount === 1 ? 'a 1 lettura' : 'e ' + syncedCount + ' letture'} dalla coda offline!`;
+    setTimeout(() => { if (navigator.onLine && getOfflineQueue().length === 0) banner.className = 'net-banner'; }, 5000);
+  } else if (q.length > 0) {
+    banner.classList.add('pending');
+    txt.textContent = `⏳ ${q.length} lettur${q.length === 1 ? 'a' : 'e'} offline in attesa di invio`;
+    if (btn) btn.style.display = 'inline-flex';
+  }
+}
+async function syncOfflineQueue(manual) {
+  if (!navigator.onLine) { updateNetBanner(); return; }
+  const q = getOfflineQueue();
+  if (!q.length) { updateNetBanner(); return; }
+  const remaining = [];
+  let okCount = 0;
+  for (const item of q) {
+    try {
+      const r = await fetch('/api/mobile/quick-reading', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cotta_id: item.cotta_id, valore: item.valore, unita: item.unita, note: 'Sincronizzata da coda offline' })
+      });
+      const d = await r.json();
+      if (d && d.ok) okCount++;
+      else remaining.push(item);
+    } catch (e) {
+      remaining.push(item);
+    }
+  }
+  saveOfflineQueue(remaining);
+  if (okCount > 0) updateNetBanner(okCount);
+  else if (manual) updateNetBanner();
+}
+window.addEventListener('offline', () => updateNetBanner());
+window.addEventListener('online', () => syncOfflineQueue(false));
+document.addEventListener('DOMContentLoaded', () => {
+  updateNetBanner();
+  if (navigator.onLine && getOfflineQueue().length > 0) syncOfflineQueue(false);
+});
+
+// Avviso gentile se invii un form classico POST mentre sei offline (evita di perdere i dati compilati)
+document.addEventListener('submit', (ev) => {
+  const f = ev.target;
+  if (!f || !f.method || f.method.toLowerCase() !== 'post') return;
+  if (!navigator.onLine) {
+    ev.preventDefault();
+    alert('📡 Sei offline! Rimani su questa pagina finché torna il segnale prima di salvare, oppure usa il pulsante "+" per mettere in coda letture SG/°C.');
+  }
+}, true);
+
+// ── PWA INSTALL PROMPT (Android/Chrome + Guida iOS Safari) ──
+let deferredInstallPrompt = null;
+const isStandalonePwa = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+const isIosDevice = /iphone|ipad|ipod/i.test(navigator.userAgent);
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  if (!isStandalonePwa) {
+    const card = document.getElementById('pwa-install-mm');
+    if (card) card.classList.add('show');
+  }
+});
+window.addEventListener('appinstalled', () => {
+  deferredInstallPrompt = null;
+  const card = document.getElementById('pwa-install-mm');
+  if (card) card.classList.remove('show');
+});
+document.addEventListener('DOMContentLoaded', () => {
+  if (!isStandalonePwa && isIosDevice) {
+    const card = document.getElementById('pwa-install-mm');
+    const sub = document.getElementById('pwa-install-sub');
+    const btn = document.getElementById('pwa-install-btn');
+    if (card) card.classList.add('show');
+    if (sub) sub.textContent = 'Su iPhone/iPad: Condividi ⬆️ → Aggiungi a Home';
+    if (btn) btn.textContent = 'Guida';
+  }
+});
+async function triggerPwaInstall() {
+  if (deferredInstallPrompt) {
+    deferredInstallPrompt.prompt();
+    try { await deferredInstallPrompt.userChoice; } catch (e) {}
+    deferredInstallPrompt = null;
+    const card = document.getElementById('pwa-install-mm');
+    if (card) card.classList.remove('show');
+    return;
+  }
+  alert('📲 Per installare l\'App su iPhone/iPad:\n\n1. Tocca il pulsante Condividi (⬆️) nella barra di Safari\n2. Scorri e scegli "Aggiungi alla schermata Home"\n3. Tocca "Aggiungi" in alto a destra');
+}
+
+// Pulisci cache privata del Service Worker al logout
+document.addEventListener('click', (ev) => {
+  const a = ev.target.closest && ev.target.closest('a[href="/logout"]');
+  if (a && navigator.serviceWorker && navigator.serviceWorker.controller) {
+    try { navigator.serviceWorker.controller.postMessage({ type: 'CLEAR_PRIVATE_CACHE' }); } catch (e) {}
+  }
+});
 
 function toggleNotifiche() {
   const m = document.getElementById('menu-notifiche');
