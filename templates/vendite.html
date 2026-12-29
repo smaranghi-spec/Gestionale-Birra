@@ -1,26 +1,61 @@
 {% extends "base.html" %}
 {% block title %}Vendite{% endblock %}
+{% block extra_style %}
+.ven-layout { display:grid; grid-template-columns:1fr 440px; gap:20px; align-items:start; }
+.ven-riga-card {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: 10px; padding: 11px 12px; margin-bottom: 10px; position: relative;
+}
+.ven-riga-head {
+  display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;
+}
+.ven-riga-num {
+  font-size:11px; font-weight:800; color:var(--amber); text-transform:uppercase; letter-spacing:.05em;
+}
+.ven-tot-box {
+  background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.4);
+  border-radius: 10px; padding: 10px 12px; margin: 10px 0 12px;
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+}
+.ord-card {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: 10px; padding: 14px 16px; margin-bottom: 12px;
+}
+.ord-card-top {
+  display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px;
+  padding-bottom: 10px; border-bottom: 1px solid var(--border); margin-bottom: 10px;
+}
+.ord-righe-list { display:flex; flex-direction:column; gap:6px; margin-bottom:10px; }
+.ord-riga-item {
+  display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;
+  background: var(--card); border: 1px solid rgba(48,54,61,.55); border-radius: 8px;
+  padding: 8px 10px; font-size: 13px;
+}
+@media(max-width: 960px) {
+  .ven-layout { grid-template-columns: 1fr; }
+}
+{% endblock %}
 {% block content %}
 
 <div style="margin-bottom:20px;">
-  <h1 style="font-size:22px;margin-bottom:4px;">💰 Vendite</h1>
-  <p>Registra vendite, clienti e monitora il fatturato.</p>
+  <h1 style="font-size:22px;margin-bottom:4px;">💰 Ordini di Vendita</h1>
+  <p>Registra ordini di vendita multi-riga, scarica i lotti finiti e monitora il fatturato.</p>
 </div>
 
 <div class="grid-4" style="margin-bottom:20px;">
   <div class="stat-box stat-amber"><div class="label">Fatturato totale</div><div class="value">€{{ '%.2f'|format(fatturato) }}</div><div class="sub">Tutte le vendite</div></div>
   <div class="stat-box stat-green"><div class="label">Litri venduti</div><div class="value">{{ fatturato and litri or '0' }} L</div><div class="sub">Totale</div></div>
   <div class="stat-box stat-blue"><div class="label">Clienti</div><div class="value">{{ n_clienti }}</div><div class="sub">Unici</div></div>
-  <div class="stat-box"><div class="label">Vendite</div><div class="value">{{ vendite|length }}</div><div class="sub">Registrate</div></div>
+  <div class="stat-box"><div class="label">Ordini</div><div class="value">{{ ordini|length }}</div><div class="sub">{{ vendite|length }} righe totali</div></div>
 </div>
 
-<div style="display:grid;grid-template-columns:1fr 380px;gap:20px;align-items:start;">
+<div class="ven-layout">
 
   <div>
     <div class="scroll-chips" style="display:flex;gap:8px;margin-bottom:16px;">
-      <a href="/vendite" class="btn {% if not stato_filtro %}btn-primary{% else %}btn-ghost{% endif %} btn-sm">Tutte</a>
-      <a href="/vendite?stato=confermata" class="btn {% if stato_filtro=='confermata' %}btn-primary{% else %}btn-ghost{% endif %} btn-sm">✅ Confermate</a>
-      <a href="/vendite?stato=bozza" class="btn {% if stato_filtro=='bozza' %}btn-primary{% else %}btn-ghost{% endif %} btn-sm">📝 Provvisorie {% if n_bozze %}({{ n_bozze }}){% endif %}</a>
+      <a href="/vendite" class="btn {% if not stato_filtro %}btn-primary{% else %}btn-ghost{% endif %} btn-sm">Tutti ({{ ordini|length }})</a>
+      <a href="/vendite?stato=confermata" class="btn {% if stato_filtro=='confermata' %}btn-primary{% else %}btn-ghost{% endif %} btn-sm">✅ Confermati</a>
+      <a href="/vendite?stato=bozza" class="btn {% if stato_filtro=='bozza' %}btn-primary{% else %}btn-ghost{% endif %} btn-sm">📝 Provvisori {% if n_bozze %}({{ n_bozze }}){% endif %}</a>
     </div>
     {% if trend %}
     <div class="card" style="margin-bottom:16px;">
@@ -39,128 +74,279 @@
     </div>
     {% endif %}
 
-    {% if vendite %}
-    <div class="card" style="padding:0;overflow:hidden;">
-      <table class="tbl tbl-cards">
-        <thead><tr><th>Data</th><th>Prodotto</th><th>Cliente</th><th>Qt</th><th>Importo</th><th>Stato</th><th></th></tr></thead>
-        <tbody>
-        {% for v in vendite %}
-        <tr>
-          <td data-label="Data" style="color:var(--muted);font-size:12px;">{{ v.data }}</td>
-          <td class="mc-title">
-            <div style="font-weight:700;">{{ v.prodotto }}</div>
-            {% if v.note %}<div style="font-size:11px;color:var(--muted);margin-top:2px;">{{ v.note[:60] }}</div>{% endif %}
-          </td>
-          <td data-label="Cliente">{{ v.cliente or '—' }}</td>
-          <td data-label="Quantità">
-            <span>
-              {% if v.quantita_litri %}{{ v.quantita_litri }} L{% endif %}
-              {% if v.n_bottiglie %} {{ v.n_bottiglie }} bott.{% endif %}
-              {% if not v.quantita_litri and not v.n_bottiglie %}—{% endif %}
-            </span>
-          </td>
-          <td data-label="Importo" style="font-weight:700;color:var(--amber);">
-            {% if v.prezzo_euro %}€{{ '%.2f'|format(v.prezzo_euro) }}{% else %}—{% endif %}
-          </td>
-          <td data-label="Stato">
-            {% if (v.stato or 'confermata') == 'bozza' %}<span class="badge badge-amber">📝 Provvisorio</span>{% else %}<span class="badge badge-green">✅ Confermata</span>{% endif %}
-          </td>
-          <td class="mc-actions">
-            <div style="display:flex;gap:4px;">
-            {% if (v.stato or 'confermata') == 'bozza' %}
-            <form method="post" action="/vendite/{{ v.id }}/conferma" style="margin:0;">
-              <button type="submit" class="btn btn-primary btn-xs" title="Confermare vendita">✔ Conferma</button>
+    {% if ordini %}
+      {% for o in ordini %}
+      <div class="ord-card">
+        <div class="ord-card-top">
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              {% if o.codice %}
+              <span class="badge badge-amber" style="font-family:monospace;font-weight:700;">{{ o.codice }}</span>
+              {% endif %}
+              <strong style="font-size:15px;color:var(--text);">{{ o.cliente or 'Cliente generico' }}</strong>
+              <span style="font-size:12px;color:var(--muted);">📅 {{ o.data }}</span>
+            </div>
+            <div style="font-size:12px;color:var(--muted);margin-top:3px;">
+              {{ o.righe|length }} artico{% if o.righe|length == 1 %}lo{% else %}li{% endif %}
+              {% if o.totale_litri %} · {{ '%.2f'|format(o.totale_litri) }} L{% endif %}
+              {% if o.totale_bottiglie %} · {{ o.totale_bottiglie }} pz{% endif %}
+            </div>
+          </div>
+          <div style="text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
+            <div style="font-size:18px;font-weight:800;color:var(--amber);">€{{ '%.2f'|format(o.totale_euro) }}</div>
+            {% if o.stato == 'bozza' %}
+            <span class="badge badge-amber">📝 Provvisorio</span>
+            {% else %}
+            <span class="badge badge-green">✅ Confermato</span>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="ord-righe-list">
+          {% for v in o.righe %}
+          <div class="ord-riga-item">
+            <div style="flex:1;min-width:140px;">
+              <div style="font-weight:600;color:var(--text);">{{ v.prodotto }}</div>
+              {% if v.note %}<div style="font-size:11px;color:var(--muted);">{{ v.note }}</div>{% endif %}
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span style="font-size:12px;color:var(--muted);">
+                {% if v.n_bottiglie %}{{ v.n_bottiglie }} pz{% endif %}
+                {% if v.quantita_litri %}{% if v.n_bottiglie %} · {% endif %}{{ v.quantita_litri }} L{% endif %}
+              </span>
+              <strong style="color:var(--amber);min-width:58px;text-align:right;">
+                {% if v.prezzo_euro is not none %}€{{ '%.2f'|format(v.prezzo_euro) }}{% else %}—{% endif %}
+              </strong>
+              {% if o.righe|length > 1 %}
+              <form method="post" action="/vendite/{{ v.id }}/elimina" style="margin:0;">
+                <button type="submit" class="btn btn-ghost btn-xs" style="color:var(--red);border-color:rgba(248,81,73,.35);" title="Rimuovi questa riga" onclick="return confirm('Rimuovere questa riga dall\'ordine?')">✕</button>
+              </form>
+              {% endif %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+
+        <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
+          {% if o.stato == 'bozza' %}
+            {% if o.codice %}
+            <form method="post" action="/vendite/ordine/{{ o.codice }}/conferma" style="margin:0;">
+              <button type="submit" class="btn btn-primary btn-xs">✔ Conferma Ordine</button>
+            </form>
+            {% else %}
+            <form method="post" action="/vendite/{{ o.first_id }}/conferma" style="margin:0;">
+              <button type="submit" class="btn btn-primary btn-xs">✔ Conferma</button>
             </form>
             {% endif %}
-            <form method="post" action="/vendite/{{ v.id }}/elimina" style="margin:0;">
-              <button type="submit" class="btn btn-danger btn-xs" onclick="return confirm('Eliminare?')">✕</button>
-            </form>
-            </div>
-          </td>
-        </tr>
-        {% endfor %}
-        </tbody>
-      </table>
-    </div>
+          {% endif %}
+          {% if o.codice %}
+          <form method="post" action="/vendite/ordine/{{ o.codice }}/elimina" style="margin:0;">
+            <button type="submit" class="btn btn-danger btn-xs" onclick="return confirm('Eliminare l\'intero ordine {{ o.codice }} ({{ o.righe|length }} righe)?')">🗑 Elimina Ordine</button>
+          </form>
+          {% else %}
+          <form method="post" action="/vendite/{{ o.first_id }}/elimina" style="margin:0;">
+            <button type="submit" class="btn btn-danger btn-xs" onclick="return confirm('Eliminare vendita?')">✕ Elimina</button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
     {% else %}
-    <div class="card empty"><div class="empty-icon">💰</div><p>Nessuna vendita registrata.</p></div>
+    <div class="card empty"><div class="empty-icon">💰</div><p>Nessun ordine di vendita registrato.</p></div>
     {% endif %}
   </div>
 
-  <div class="card">
-    <h3 style="font-size:15px;margin-bottom:16px;">➕ Nuova Vendita</h3>
-    <form method="post" action="/vendite">
-      <div class="form-row"><label>Data *</label><input type="date" name="data" value="{{ oggi }}" required></div>
-      {% if lotti_finiti %}
-      <div class="form-row">
-        <label>🍾 Preleva da Lotto Magazzino Finiti (opz.)</label>
-        <select name="prodotto_finito_id" id="v-lotto-sel" onchange="applicaLottoFinito(this)">
-          <option value="0">— Vendita libera (senza scarico lotto) —</option>
-          {% for pf in lotti_finiti %}
-          <option value="{{ pf.id }}"
-                  data-nome="{{ pf.nome }}"
-                  data-formato="{{ pf.formato_ml or 330 }}"
-                  data-prezzo="{{ pf.prezzo_vendita or 0 }}"
-                  data-ricetta="{{ pf.cotta.ricetta_id if (pf.cotta and pf.cotta.ricetta_id) else 0 }}"
-                  data-disp="{{ pf.n_pezzi_disponibili }}">
-            {{ pf.nome }} · {{ pf.codice_lotto or pf.codice }} ({{ pf.formato_ml }}ml — {{ pf.n_pezzi_disponibili }} disp.{% if pf.prezzo_vendita %} · €{{ '%.2f'|format(pf.prezzo_vendita) }}{% endif %})
-          </option>
-          {% endfor %}
-        </select>
-      </div>
-      {% endif %}
-      <div class="form-row"><label>Prodotto *</label><input type="text" name="prodotto" id="v-prodotto" placeholder="Nome birra / prodotto" required></div>
-      <div class="form-row"><label>Ricetta (opz.)</label>
-        <select name="ricetta_id" id="v-ricetta">
-          <option value="0">— nessuna —</option>
-          {% for r in ricette %}<option value="{{ r.id }}">{{ r.nome }}</option>{% endfor %}
-        </select>
-      </div>
-      <div class="form-row"><label>Cliente</label><input type="text" name="cliente" placeholder="Nome cliente"></div>
+  <!-- FORM NUOVO ORDINE DI VENDITA MULTI-RIGA -->
+  <div class="card" style="border-color:rgba(245,158,11,0.4);">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+      <h3 style="font-size:15px;margin:0;color:var(--amber);">➕ Nuovo Ordine di Vendita</h3>
+      <span class="badge badge-amber" id="ven-badge-righe">1 riga</span>
+    </div>
+    <form method="post" action="/vendite" id="form-ordine-vendita" onsubmit="return preparaOrdineVendita()">
+      <input type="hidden" name="righe_json" id="ven-righe-json" value="[]">
+
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-        <div class="form-row"><label>Litri</label><input type="number" inputmode="decimal" name="quantita_litri" id="v-litri" step="0.01" min="0" placeholder="es. 1.65"></div>
-        <div class="form-row"><label>N° bottiglie/fusti</label><input type="number" inputmode="numeric" name="n_bottiglie" id="v-pezzi" step="1" min="0" placeholder="0" oninput="ricalcolaDaLotto()"></div>
+        <div class="form-row"><label>Data *</label><input type="date" name="data" value="{{ oggi }}" required></div>
+        <div class="form-row"><label>Cliente</label><input type="text" name="cliente" placeholder="Nome cliente / locale"></div>
       </div>
-      <div class="form-row"><label>Prezzo Totale (€)</label><input type="number" inputmode="decimal" name="prezzo_euro" id="v-prezzo" step="0.01" placeholder="0.00"></div>
-      <div class="form-row"><label>Note</label><textarea name="note" rows="2" placeholder="Note aggiuntive…"></textarea></div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;margin:8px 0 8px;">
+        <span style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;">🍺 Righe Prodotti</span>
+        <button type="button" class="btn btn-ghost btn-xs" style="color:var(--amber);border-color:var(--amber);" onclick="aggiungiRigaVendita()">+ Aggiungi riga</button>
+      </div>
+
+      <div id="ven-righe-container"></div>
+
+      <button type="button" class="btn btn-ghost btn-sm" style="width:100%;justify-content:center;border-style:dashed;margin-bottom:10px;" onclick="aggiungiRigaVendita()">
+        ➕ Aggiungi altro prodotto a questo ordine
+      </button>
+
+      <!-- Totale live ordine -->
+      <div class="ven-tot-box">
+        <div style="font-size:12px;color:var(--muted);">
+          <strong style="color:var(--text);" id="ven-tot-pz">0</strong> pz ·
+          <strong style="color:var(--text);" id="ven-tot-litri">0.00</strong> L
+        </div>
+        <div style="font-size:17px;font-weight:800;color:var(--amber);">
+          Totale: €<span id="ven-tot-euro">0.00</span>
+        </div>
+      </div>
+
+      <div class="form-row"><label>Note ordine (opz.)</label><textarea name="note" rows="2" placeholder="Consegna, pagamento, note generali…"></textarea></div>
       <div class="form-row">
-        <label style="display:flex;align-items:center;gap:6px;font-weight:400;">
+        <label style="display:flex;align-items:center;gap:8px;font-weight:500;text-transform:none;font-size:13px;color:var(--text);cursor:pointer;">
           <input type="checkbox" id="bozza-check" style="width:auto;" onchange="document.getElementById('stato-field').value = this.checked ? 'bozza' : 'confermata'">
           Salva come ordine provvisorio (bozza)
         </label>
         <input type="hidden" id="stato-field" name="stato" value="confermata">
       </div>
-      <button type="submit" class="btn btn-primary" style="width:100%;">💾 Registra Vendita</button>
+      <button type="submit" class="btn btn-primary" style="width:100%;min-height:46px;font-size:15px;">💾 Registra Ordine di Vendita</button>
     </form>
   </div>
 
 </div>
 
 <script>
-function applicaLottoFinito(sel) {
-  const opt = sel.options[sel.selectedIndex];
-  if (!opt || opt.value === "0") return;
-  const nome = opt.dataset.nome || "";
-  const ricId = opt.dataset.ricetta || "0";
-  if (nome) document.getElementById("v-prodotto").value = nome;
-  if (ricId !== "0") document.getElementById("v-ricetta").value = ricId;
-  const pezziInput = document.getElementById("v-pezzi");
-  if (!pezziInput.value) pezziInput.value = 1;
-  ricalcolaDaLotto();
+const LOTTI_FINITI = {{ lotti_json | tojson }};
+const RICETTE_LIST = {{ ricette_json | tojson }};
+let venRowSeq = 0;
+
+function aggiungiRigaVendita() {
+  venRowSeq++;
+  const rid = venRowSeq;
+  const cont = document.getElementById('ven-righe-container');
+  const div = document.createElement('div');
+  div.className = 'ven-riga-card';
+  div.dataset.rowId = rid;
+
+  const lottiOpts = LOTTI_FINITI.length ? `
+    <div class="form-row" style="margin-bottom:8px;">
+      <label style="font-size:10px;">🍾 Preleva da Lotto Finiti (opz.)</label>
+      <select class="vr-lotto" onchange="onLottoChange(${rid}, this)">
+        <option value="0">— Vendita libera (senza scarico lotto) —</option>
+        ${LOTTI_FINITI.map(l => `<option value="${l.id}" data-nome="${l.nome.replace(/"/g,'&quot;')}" data-formato="${l.formato_ml}" data-prezzo="${l.prezzo}" data-ricetta="${l.ricetta_id}">${l.nome} · ${l.codice} (${l.formato_ml}ml · ${l.disp} disp.${l.prezzo ? ' · €' + Number(l.prezzo).toFixed(2) : ''})</option>`).join('')}
+      </select>
+    </div>` : '';
+
+  div.innerHTML = `
+    <div class="ven-riga-head">
+      <span class="ven-riga-num">Riga #${cont.children.length + 1}</span>
+      <button type="button" class="btn btn-danger btn-xs vr-del-btn" onclick="rimuoviRigaVendita(${rid})" title="Rimuovi riga">✕</button>
+    </div>
+    ${lottiOpts}
+    <div class="form-row" style="margin-bottom:8px;">
+      <label style="font-size:10px;">Prodotto *</label>
+      <input type="text" class="vr-prodotto" placeholder="Nome birra / prodotto" required>
+    </div>
+    <div class="form-row" style="margin-bottom:8px;">
+      <label style="font-size:10px;">Ricetta (opz.)</label>
+      <select class="vr-ricetta">
+        <option value="0">— nessuna —</option>
+        ${RICETTE_LIST.map(r => `<option value="${r.id}">${r.nome}</option>`).join('')}
+      </select>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+      <div class="form-row" style="margin:0;">
+        <label style="font-size:10px;">N° pezzi</label>
+        <input type="number" inputmode="numeric" class="vr-pezzi" step="1" min="0" placeholder="0" oninput="onPezziChange(${rid})">
+      </div>
+      <div class="form-row" style="margin:0;">
+        <label style="font-size:10px;">Litri</label>
+        <input type="number" inputmode="decimal" class="vr-litri" step="0.01" min="0" placeholder="es. 1.65" oninput="ricalcolaTotaleOrdine()">
+      </div>
+      <div class="form-row" style="margin:0;">
+        <label style="font-size:10px;">Importo (€)</label>
+        <input type="number" inputmode="decimal" class="vr-prezzo" step="0.01" min="0" placeholder="0.00" oninput="ricalcolaTotaleOrdine()">
+      </div>
+    </div>
+  `;
+  cont.appendChild(div);
+  aggiornaNumeriRighe();
+  ricalcolaTotaleOrdine();
 }
-function ricalcolaDaLotto() {
-  const sel = document.getElementById("v-lotto-sel");
-  if (!sel || sel.value === "0") return;
-  const opt = sel.options[sel.selectedIndex];
-  const fmtMl = parseFloat(opt.dataset.formato || 0);
-  const prezzoUnit = parseFloat(opt.dataset.prezzo || 0);
-  const pezzi = parseInt(document.getElementById("v-pezzi").value || 0, 10);
-  if (pezzi > 0 && fmtMl > 0) {
-    document.getElementById("v-litri").value = ((pezzi * fmtMl) / 1000).toFixed(2);
-  }
-  if (pezzi > 0 && prezzoUnit > 0) {
-    document.getElementById("v-prezzo").value = (pezzi * prezzoUnit).toFixed(2);
-  }
+
+function rimuoviRigaVendita(rid) {
+  const cont = document.getElementById('ven-righe-container');
+  if (cont.children.length <= 1) return;
+  const el = cont.querySelector(`.ven-riga-card[data-row-id="${rid}"]`);
+  if (el) el.remove();
+  aggiornaNumeriRighe();
+  ricalcolaTotaleOrdine();
 }
+
+function aggiornaNumeriRighe() {
+  const cards = document.querySelectorAll('#ven-righe-container .ven-riga-card');
+  cards.forEach((c, idx) => {
+    const lbl = c.querySelector('.ven-riga-num');
+    if (lbl) lbl.textContent = `Riga #${idx + 1}`;
+    const del = c.querySelector('.vr-del-btn');
+    if (del) del.style.display = cards.length > 1 ? 'inline-flex' : 'none';
+  });
+  const b = document.getElementById('ven-badge-righe');
+  if (b) b.textContent = cards.length === 1 ? '1 riga' : `${cards.length} righe`;
+}
+
+function onLottoChange(rid, sel) {
+  const card = document.querySelector(`.ven-riga-card[data-row-id="${rid}"]`);
+  const opt = sel.options[sel.selectedIndex];
+  if (!card || !opt || opt.value === '0') return;
+  if (opt.dataset.nome) card.querySelector('.vr-prodotto').value = opt.dataset.nome;
+  if (opt.dataset.ricetta && opt.dataset.ricetta !== '0') card.querySelector('.vr-ricetta').value = opt.dataset.ricetta;
+  const pzInp = card.querySelector('.vr-pezzi');
+  if (!pzInp.value) pzInp.value = 1;
+  onPezziChange(rid);
+}
+
+function onPezziChange(rid) {
+  const card = document.querySelector(`.ven-riga-card[data-row-id="${rid}"]`);
+  if (!card) return;
+  const sel = card.querySelector('.vr-lotto');
+  if (sel && sel.value !== '0') {
+    const opt = sel.options[sel.selectedIndex];
+    const fmtMl = parseFloat(opt.dataset.formato || 0);
+    const prezzoU = parseFloat(opt.dataset.prezzo || 0);
+    const pezzi = parseInt(card.querySelector('.vr-pezzi').value || 0, 10);
+    if (pezzi > 0 && fmtMl > 0) card.querySelector('.vr-litri').value = ((pezzi * fmtMl) / 1000).toFixed(2);
+    if (pezzi > 0 && prezzoU > 0) card.querySelector('.vr-prezzo').value = (pezzi * prezzoU).toFixed(2);
+  }
+  ricalcolaTotaleOrdine();
+}
+
+function ricalcolaTotaleOrdine() {
+  let totPz = 0, totL = 0, totEur = 0;
+  document.querySelectorAll('#ven-righe-container .ven-riga-card').forEach(c => {
+    totPz += parseInt(c.querySelector('.vr-pezzi')?.value || 0, 10) || 0;
+    totL += parseFloat((c.querySelector('.vr-litri')?.value || '0').replace(',', '.')) || 0;
+    totEur += parseFloat((c.querySelector('.vr-prezzo')?.value || '0').replace(',', '.')) || 0;
+  });
+  document.getElementById('ven-tot-pz').textContent = totPz;
+  document.getElementById('ven-tot-litri').textContent = totL.toFixed(2);
+  document.getElementById('ven-tot-euro').textContent = totEur.toFixed(2);
+}
+
+function preparaOrdineVendita() {
+  const righe = [];
+  document.querySelectorAll('#ven-righe-container .ven-riga-card').forEach(c => {
+    const prod = (c.querySelector('.vr-prodotto')?.value || '').trim();
+    const lotto = c.querySelector('.vr-lotto')?.value || '0';
+    if (!prod && lotto === '0') return;
+    righe.push({
+      prodotto_finito_id: parseInt(lotto, 10) || 0,
+      prodotto: prod,
+      ricetta_id: parseInt(c.querySelector('.vr-ricetta')?.value || '0', 10) || 0,
+      n_bottiglie: c.querySelector('.vr-pezzi')?.value || '',
+      quantita_litri: c.querySelector('.vr-litri')?.value || '',
+      prezzo_euro: c.querySelector('.vr-prezzo')?.value || '',
+    });
+  });
+  if (!righe.length) {
+    alert('Aggiungi almeno un prodotto all\'ordine.');
+    return false;
+  }
+  document.getElementById('ven-righe-json').value = JSON.stringify(righe);
+  return true;
+}
+
+aggiungiRigaVendita();
 </script>
 {% endblock %}

@@ -273,8 +273,21 @@ class Degustazione(Base):
     persistenza_gusto_olfattiva = Column(Float, nullable=True)
     # Impressione Generale (max 5)
     impressione_generale = Column(Float, nullable=True)
+    # Dettagli descrittivi completi scheda Unionbirrai (UBT) in JSON
+    dettagli_ubt = Column(Text, nullable=True)
     note = Column(Text, nullable=True)
     cotta = relationship("Cotta", back_populates="degustazioni")
+
+    @property
+    def ubt(self) -> dict:
+        if not self.dettagli_ubt:
+            return {}
+        try:
+            import json
+            val = json.loads(self.dettagli_ubt)
+            return val if isinstance(val, dict) else {}
+        except Exception:
+            return {}
 
 
 # ── ATTREZZATURA ──────────────────────────────────────────────────────────────
@@ -328,10 +341,12 @@ class InventarioItem(Base):
 class Vendita(Base):
     __tablename__ = "vendite"
     id = Column(Integer, primary_key=True, index=True)
+    ordine_codice = Column(String, index=True, nullable=True)  # Raggruppa più righe nello stesso ordine
     data = Column(String, nullable=False)
     cliente = Column(String, nullable=True)
     prodotto = Column(String, nullable=False)
     ricetta_id = Column(Integer, ForeignKey("ricette.id"), nullable=True)
+    prodotto_finito_id = Column(Integer, nullable=True)
     quantita_litri = Column(Float, nullable=True)
     n_bottiglie = Column(Integer, nullable=True)
     prezzo_euro = Column(Float, nullable=True)

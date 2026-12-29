@@ -968,41 +968,138 @@ body.wet-hands-mode input[type="checkbox"] { width:26px !important; height:26px 
 .ub-sezione-label { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-top: 8px; margin-bottom: 4px; }
 .ub-badge-totale { background: var(--amber); color: #000; border-radius: 20px; padding: 4px 12px; font-size: 14px; font-weight: 800; }
 .ub-giudizio { font-size: 12px; color: var(--muted); font-style: italic; }
+.ub-desc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.ub-desc-field label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 3px; text-transform: uppercase; letter-spacing: .04em; }
+.ub-desc-field select, .ub-desc-field input { width: 100%; padding: 7px 9px; font-size: 13px; background: var(--panel); border: 1px solid var(--border); border-radius: 7px; color: var(--text); }
+.ub-chips-group { margin-bottom: 10px; }
+.ub-chips-title { font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 6px; }
+.ub-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ub-chip {
+  padding: 5px 10px; border-radius: 16px; border: 1px solid var(--border);
+  background: var(--panel); color: var(--muted); font-size: 12px; font-weight: 600;
+  cursor: pointer; user-select: none; transition: all .12s;
+}
+.ub-chip.sel { background: var(--amber-dim); border-color: var(--amber); color: var(--amber); }
+.ub-chip.difetto.sel { background: var(--red-dim); border-color: var(--red); color: var(--red); }
+.ub-meta-pills { display: flex; flex-wrap: wrap; gap: 5px; margin: 4px 0 6px; }
+.ub-meta-pill { font-size: 11px; padding: 2px 8px; border-radius: 12px; background: rgba(255,255,255,0.04); border: 1px solid var(--border); color: var(--text); }
+.ub-meta-pill.dif { background: var(--red-dim); border-color: var(--red); color: var(--red); font-weight: 700; }
+.ub-meta-pill.aro { background: rgba(88,166,255,0.1); border-color: rgba(88,166,255,0.35); color: var(--blue); }
 </style>
 
 <div id="stab-deg" class="stab-panel">
   <div class="card" style="margin-bottom:14px;">
-    <h3 style="font-size:14px;margin-bottom:4px;">🍷 Nuova scheda di degustazione</h3>
-    <p style="font-size:12px;color:var(--muted);margin-bottom:16px;">Scheda ufficiale Unionbirrai UBT — 50 punti totali</p>
-    <form method="post" action="/cotte/{{ cotta.id }}/degustazioni" id="ub-form">
-      <div class="form-grid" style="margin-bottom:16px;">
-        <div class="form-row">
-          <label>Data</label>
-          <input type="date" name="data" value="{{ oggi }}">
+    <h3 style="font-size:15px;margin-bottom:4px;">🍷 Nuova Scheda di Degustazione — Unionbirrai (UBT)</h3>
+    <p style="font-size:12px;color:var(--muted);margin-bottom:16px;">Scheda descrittiva e analitica secondo lo schema Unionbirrai Beer Tasters (Esame Visivo, Olfattivo, Gustativo/Mouthfeel, Impressione Generale — 50 pt / 100 pt)</p>
+    <form method="post" action="/cotte/{{ cotta.id }}/degustazioni" id="ub-form" onsubmit="ubSerialize()">
+      <input type="hidden" name="dettagli_ubt_json" id="ub-dettagli-json" value="{}">
+
+      <!-- Dati Servizio -->
+      <div class="ub-sezione">
+        <div class="ub-sezione-titolo">
+          🍺 Dati Servizio &amp; Contesto
+          <span class="ub-sezione-max">Intestazione scheda</span>
         </div>
-        <div class="form-row">
-          <label>Degustatore</label>
-          <input type="text" name="degustatore" placeholder="{{ session.nome or 'Anonimo' }}">
+        <div class="ub-desc-grid">
+          <div class="ub-desc-field">
+            <label>Data</label>
+            <input type="date" name="data" value="{{ oggi }}">
+          </div>
+          <div class="ub-desc-field">
+            <label>Degustatore</label>
+            <input type="text" name="degustatore" placeholder="{{ session.nome or 'Anonimo' }}">
+          </div>
+          <div class="ub-desc-field">
+            <label>Stile di riferimento</label>
+            <input type="text" data-ubt="stile_riferimento" value="{{ cotta.ricetta.stile.nome if (cotta.ricetta and cotta.ricetta.stile) else '' }}" placeholder="es. American IPA, Pilsner…">
+          </div>
+          <div class="ub-desc-field">
+            <label>Temp. servizio (°C)</label>
+            <input type="number" step="0.5" inputmode="decimal" data-ubt="temperatura_servizio" placeholder="es. 7.0">
+          </div>
+          <div class="ub-desc-field">
+            <label>Bicchiere</label>
+            <select data-ubt="bicchiere">
+              <option value="">— seleziona —</option>
+              <option value="TeKu">TeKu (degustazione)</option>
+              <option value="Pinta">Pinta / Nonic</option>
+              <option value="Tulipano">Tulipano / Calice</option>
+              <option value="Weizen">Weizen</option>
+              <option value="Stange / Pils">Stange / Pils</option>
+              <option value="Snifter / Balloon">Snifter / Balloon</option>
+            </select>
+          </div>
         </div>
       </div>
 
       <!-- Totale live -->
       <div class="ub-totale-box">
-        <div class="ub-totale-num" id="ub-tot">0</div>
-        <div class="ub-totale-sub">/ 50 punti totali &nbsp;|&nbsp; <span id="ub-giudizio-live" class="ub-giudizio">—</span></div>
+        <div class="ub-totale-num"><span id="ub-tot">0</span> <span style="font-size:16px;color:var(--muted);font-weight:600;">/ 50</span> <span style="font-size:14px;color:var(--green);margin-left:8px;">(<span id="ub-tot-100">0</span>/100)</span></div>
+        <div class="ub-totale-sub">Giudizio Unionbirrai: <strong id="ub-giudizio-live" style="color:var(--amber);">—</strong></div>
       </div>
 
-      <!-- 1. Esame Visivo -->
+      <!-- 1. ESAME VISIVO -->
       <div class="ub-sezione">
         <div class="ub-sezione-titolo">
-          👁 Esame Visivo
+          👁 1. Esame Visivo (Schiuma &amp; Aspetto)
           <span class="ub-sezione-max">parziale: <span id="p-visivo">0</span> / 15</span>
+        </div>
+        <div class="ub-desc-grid">
+          <div class="ub-desc-field">
+            <label>Schiuma — Abbondanza</label>
+            <select data-ubt="schiuma_abbondanza">
+              <option value="">—</option>
+              <option>Assente</option><option>Scarsa</option><option>Media / Presente</option><option>Abbondante</option><option>Molto abbondante</option>
+            </select>
+          </div>
+          <div class="ub-desc-field">
+            <label>Schiuma — Persistenza</label>
+            <select data-ubt="schiuma_persistenza">
+              <option value="">—</option>
+              <option>Evanescente</option><option>Scarsa</option><option>Media</option><option>Persistente</option><option>Molto persistente / Cremosa</option>
+            </select>
+          </div>
+          <div class="ub-desc-field">
+            <label>Schiuma — Grana</label>
+            <select data-ubt="schiuma_grana">
+              <option value="">—</option>
+              <option>Finissima / Compatta</option><option>Fine</option><option>Media</option><option>Grossolana</option>
+            </select>
+          </div>
+          <div class="ub-desc-field">
+            <label>Schiuma — Colore</label>
+            <select data-ubt="schiuma_colore">
+              <option value="">—</option>
+              <option>Bianco puro</option><option>Avorio</option><option>Beige / Cappuccino</option><option>Nocciola</option><option>Marrone scuro</option>
+            </select>
+          </div>
+          <div class="ub-desc-field">
+            <label>Birra — Colore</label>
+            <select data-ubt="birra_colore">
+              <option value="">—</option>
+              <option>Giallo paglierino</option><option>Dorato</option><option>Ambrato chiaro</option><option>Ambrato / Ramato</option><option>Rubino / Tonaca di frate</option><option>Marrone scuro</option><option>Ebano / Nero</option>
+            </select>
+          </div>
+          <div class="ub-desc-field">
+            <label>Birra — Limpidezza</label>
+            <select data-ubt="birra_limpidezza">
+              <option value="">—</option>
+              <option>Cristallina / Brillante</option><option>Limpida</option><option>Poco velata</option><option>Velata / Opalescente</option><option>Torbida</option>
+            </select>
+          </div>
+          <div class="ub-desc-field">
+            <label>Effervescenza visiva</label>
+            <select data-ubt="effervescenza_visiva">
+              <option value="">—</option>
+              <option>Assente</option><option>Fine</option><option>Media</option><option>Vivace / Sostenuta</option>
+            </select>
+          </div>
         </div>
         <div class="ub-criteri">
           {% for campo,lbl,desc in [
-            ('limpidezza','Limpidezza','Brillante→velata→torbida'),
-            ('colore','Colore','Tipico dello stile'),
-            ('schiuma','Schiuma','Persistenza e tessitura')
+            ('limpidezza','Limpidezza','Coerenza con lo stile'),
+            ('colore','Colore','Tonalità e riflessi'),
+            ('schiuma','Schiuma','Tenuta, grana e colore')
           ] %}
           <div class="ub-criterio" data-sezione="visivo">
             <label>{{ lbl }} <span class="ub-parziale">{{ desc }}</span></label>
@@ -1014,17 +1111,67 @@ body.wet-hands-mode input[type="checkbox"] { width:26px !important; height:26px 
         </div>
       </div>
 
-      <!-- 2. Esame Olfattivo -->
+      <!-- 2. ESAME OLFATTIVO -->
       <div class="ub-sezione">
         <div class="ub-sezione-titolo">
-          👃 Esame Olfattivo
+          👃 2. Esame Olfattivo (Naso &amp; Famiglie Aromatiche)
           <span class="ub-sezione-max">parziale: <span id="p-olfattivo">0</span> / 15</span>
         </div>
-        <div class="ub-criteri">
+        <div class="ub-desc-grid">
+          <div class="ub-desc-field">
+            <label>Intensità olfattiva</label>
+            <select data-ubt="olfatto_intensita">
+              <option value="">—</option>
+              <option>Scarsa / Debole</option><option>Bassa</option><option>Media</option><option>Buona / Intensa</option><option>Elevata</option>
+            </select>
+          </div>
+          <div class="ub-desc-field">
+            <label>Persistenza olfattiva</label>
+            <select data-ubt="olfatto_persistenza">
+              <option value="">—</option>
+              <option>Fugace</option><option>Media</option><option>Persistente</option><option>Molto persistente</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="ub-chips-group">
+          <div class="ub-chips-title">🌾 Famiglia Maltata / Cereali</div>
+          <div class="ub-chips">
+            {% for a in ['Crosta di pane','Biscotto','Cereale','Miele','Caramello','Frutta secca','Tostato','Torrefatto / Caffè','Cioccolato'] %}
+            <span class="ub-chip" data-chip-group="aromi" onclick="ubToggleChip(this)">{{ a }}</span>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="ub-chips-group">
+          <div class="ub-chips-title">🌿 Famiglia Luppolata</div>
+          <div class="ub-chips">
+            {% for a in ['Erbaceo','Floreale','Agrumato','Resinoso / Pino','Frutta tropicale','Frutta a nocciolo','Speziato luppolo'] %}
+            <span class="ub-chip" data-chip-group="aromi" onclick="ubToggleChip(this)">{{ a }}</span>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="ub-chips-group">
+          <div class="ub-chips-title">🧫 Famiglia Fermentativa (Lievito / Batteri)</div>
+          <div class="ub-chips">
+            {% for a in ['Banana / Esteri','Mela / Pera','Frutti rossi','Chiodo di garofano / Pepe','Vinoso / Etereo','Acidulo / Lattico','Brett / Funky'] %}
+            <span class="ub-chip" data-chip-group="aromi" onclick="ubToggleChip(this)">{{ a }}</span>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="ub-chips-group">
+          <div class="ub-chips-title" style="color:var(--red);">⚠️ Eventuali Difetti Rilevati (Off-Flavors)</div>
+          <div class="ub-chips">
+            {% for d_opt in ['Diacetile (burro)','Acetaldeide (mela verde)','DMS (mais cotto)','Ossidato (cartone/sherry)','Skunk (colpo di luce)','Fenolico / Medicinale','Solforato (zolfo/uova)','Acetico','Alcol superiore / Solvente'] %}
+            <span class="ub-chip difetto" data-chip-group="difetti" onclick="ubToggleChip(this)">{{ d_opt }}</span>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="ub-criteri" style="margin-top:10px;">
           {% for campo,lbl,desc in [
-            ('intensita_olfattiva','Intensità','Quanto si percepisce'),
-            ('finezza_olfattiva','Finezza','Qualità degli aromi'),
-            ('complessita_olfattiva','Complessità','Varietà e stratificazione')
+            ('intensita_olfattiva','Intensità','Ampiezza al naso'),
+            ('finezza_olfattiva','Finezza','Pulizia ed eleganza'),
+            ('complessita_olfattiva','Complessità','Ricchezza aromatica')
           ] %}
           <div class="ub-criterio" data-sezione="olfattivo">
             <label>{{ lbl }} <span class="ub-parziale">{{ desc }}</span></label>
@@ -1036,16 +1183,70 @@ body.wet-hands-mode input[type="checkbox"] { width:26px !important; height:26px 
         </div>
       </div>
 
-      <!-- 3. Esame Gusto-Olfattivo -->
+      <!-- 3. ESAME GUSTATIVO & SENSAZIONI BOCCALI -->
       <div class="ub-sezione">
         <div class="ub-sezione-titolo">
-          👅 Esame Gusto-Olfattivo
+          👅 3. Esame Gustativo &amp; Sensazioni Boccali (Mouthfeel)
           <span class="ub-sezione-max">parziale: <span id="p-gusto">0</span> / 15</span>
+        </div>
+        <div class="ub-desc-grid">
+          <div class="ub-desc-field">
+            <label>Dolce (0–5)</label>
+            <select data-ubt="gusto_dolce">
+              <option value="">—</option><option>0 - Assente</option><option>1 - Lieve</option><option>2 - Moderato</option><option>3 - Medio</option><option>4 - Intenso</option><option>5 - Molto dolce</option>
+            </select>
+          </div>
+          <div class="ub-desc-field">
+            <label>Amaro (0–5)</label>
+            <select data-ubt="gusto_amaro">
+              <option value="">—</option><option>0 - Assente</option><option>1 - Lieve</option><option>2 - Moderato</option><option>3 - Medio</option><option>4 - Deciso</option><option>5 - Molto amaro</option>
+            </select>
+          </div>
+          <div class="ub-desc-field">
+            <label>Acido (0–5)</label>
+            <select data-ubt="gusto_acido">
+              <option value="">—</option><option>0 - Assente</option><option>1 - Accennato</option><option>2 - Fresco</option><option>3 - Spiccato</option><option>4 - Aspro</option><option>5 - Estremo</option>
+            </select>
+          </div>
+          <div class="ub-desc-field">
+            <label>Salato / Sapido</label>
+            <select data-ubt="gusto_salato">
+              <option value="">—</option><option>Assente</option><option>Lieve sapidità</option><option>Percepibile (es. Gose)</option><option>Marcato</option>
+            </select>
+          </div>
+          <div class="ub-desc-field">
+            <label>Corpo / Struttura</label>
+            <select data-ubt="corpo_desc">
+              <option value="">—</option><option>Acquoso</option><option>Esile / Snello</option><option>Medio</option><option>Pieno / Rotondo</option><option>Viscoso / Strutturato</option>
+            </select>
+          </div>
+          <div class="ub-desc-field">
+            <label>Carbonazione al palato</label>
+            <select data-ubt="carbonazione_bocca">
+              <option value="">—</option><option>Piatta / Scarsa</option><option>Moderata</option><option>Media</option><option>Vivace / Frizzante</option><option>Cremosa / Vellutata</option>
+            </select>
+          </div>
+          <div class="ub-desc-field">
+            <label>Calore alcolico</label>
+            <select data-ubt="calore_alcolico">
+              <option value="">—</option><option>Assente</option><option>Accennato</option><option>Equilibrato / Caldo</option><option>Pungente / Bruciante</option>
+            </select>
+          </div>
+          <div class="ub-desc-field">
+            <label>Astringenza / Secchezza</label>
+            <select data-ubt="astringenza">
+              <option value="">—</option><option>Assente</option><option>Lieve / Finale secco</option><option>Media</option><option>Marcata / Allappante</option>
+            </select>
+          </div>
+        </div>
+        <div class="ub-desc-field" style="margin-bottom:12px;">
+          <label>Evoluzione gustativa &amp; Retrolfatto</label>
+          <input type="text" data-ubt="retrolfatto" placeholder="es. Ingresso maltato, chiusura secca con ritorno agrumato e amaro pulito…">
         </div>
         <div class="ub-criteri">
           {% for campo,lbl,desc in [
-            ('corpo','Corpo','Struttura in bocca'),
-            ('equilibrio','Equilibrio','Bilanciamento dei sapori'),
+            ('corpo','Corpo & Mouthfeel','Struttura e carbonazione'),
+            ('equilibrio','Equilibrio','Bilanciamento malto/luppolo/alcol'),
             ('persistenza_gusto_olfattiva','PGO','Persistenza gusto-olfattiva')
           ] %}
           <div class="ub-criterio" data-sezione="gusto">
@@ -1058,15 +1259,31 @@ body.wet-hands-mode input[type="checkbox"] { width:26px !important; height:26px 
         </div>
       </div>
 
-      <!-- 4. Impressione Generale -->
+      <!-- 4. IMPRESSIONE GENERALE -->
       <div class="ub-sezione">
         <div class="ub-sezione-titolo">
-          ⭐ Impressione Generale
+          ⭐ 4. Impressione Generale &amp; Aderenza allo Stile
           <span class="ub-sezione-max">parziale: <span id="p-impressione">0</span> / 5</span>
         </div>
-        <div class="ub-criteri" style="max-width:200px;">
+        <div class="ub-desc-grid" style="margin-bottom:12px;">
+          <div class="ub-desc-field">
+            <label>Aderenza allo stile</label>
+            <select data-ubt="aderenza_stile">
+              <option value="">—</option>
+              <option>Non aderente</option><option>Parziale</option><option>Buona</option><option>Ottima</option><option>Eccellente / Esemplare</option>
+            </select>
+          </div>
+          <div class="ub-desc-field">
+            <label>Giudizio sintetico UBT</label>
+            <select data-ubt="giudizio_ubt" id="ub-giudizio-sel">
+              <option value="">— auto da punteggio —</option>
+              <option>Scarso</option><option>Sufficiente</option><option>Buono</option><option>Molto buono</option><option>Ottimo / Eccellente</option><option>Eccezionale</option>
+            </select>
+          </div>
+        </div>
+        <div class="ub-criteri" style="max-width:240px;">
           <div class="ub-criterio" data-sezione="impressione">
-            <label>Armonia complessiva <span class="ub-parziale">Giudizio finale</span></label>
+            <label>Armonia complessiva <span class="ub-parziale">Piacevolezza e bevibilità</span></label>
             <input type="range" name="impressione_generale" min="0" max="5" step="0.5" value="0"
               oninput="ubUpdate(this)" data-id="impressione_generale" style="width:100%;accent-color:var(--amber);">
             <div class="ub-val" id="v-impressione_generale">0</div>
@@ -1075,27 +1292,31 @@ body.wet-hands-mode input[type="checkbox"] { width:26px !important; height:26px 
       </div>
 
       <div class="form-row" style="margin-bottom:14px;">
-        <label>Note descrittive</label>
-        <textarea name="note" rows="3" placeholder="Descrivi colore, schiuma, profumi, sapori, retrogusto, carbonatazione, difetti…"></textarea>
+        <label>Considerazioni finali &amp; Note libere</label>
+        <textarea name="note" rows="3" placeholder="Note di merito, difetti da correggere nella prossima cotta, abbinamenti gastronomici…"></textarea>
       </div>
-      <button type="submit" class="btn btn-primary btn-sm">💾 Salva scheda di degustazione</button>
+      <button type="submit" class="btn btn-primary">💾 Salva Scheda Unionbirrai UBT</button>
     </form>
   </div>
 
   {% if degustazioni %}
   <div class="card">
-    <div style="font-size:14px;font-weight:600;margin-bottom:14px;">📊 Schede salvate ({{ degustazioni|length }})</div>
+    <div style="font-size:14px;font-weight:600;margin-bottom:14px;">📊 Schede Unionbirrai salvate ({{ degustazioni|length }})</div>
     {% for d in degustazioni %}
-    {% set is_ub = d.limpidezza is not none or d.corpo is not none %}
+    {% set is_ub = d.limpidezza is not none or d.corpo is not none or d.ubt %}
+    {% set u = d.ubt %}
     <div class="ub-card">
       <div class="ub-card-header">
         <div>
           <strong>{{ d.degustatore or 'Anonimo' }}</strong>
           <span style="color:var(--muted);font-size:12px;margin-left:8px;">{{ d.data }}</span>
+          {% if u.stile_riferimento %}<span class="badge badge-gray" style="margin-left:6px;">{{ u.stile_riferimento }}</span>{% endif %}
+          {% if u.temperatura_servizio %}<span style="color:var(--muted);font-size:11px;margin-left:6px;">🌡 {{ u.temperatura_servizio }}°C</span>{% endif %}
+          {% if u.bicchiere %}<span style="color:var(--muted);font-size:11px;margin-left:4px;">· {{ u.bicchiere }}</span>{% endif %}
         </div>
         {% if d.voto is not none %}
           {% if is_ub %}
-          <span class="ub-badge-totale">{{ '%.1f'|format(d.voto) }} / 50</span>
+          <span class="ub-badge-totale">{{ '%.1f'|format(d.voto) }}/50 ({{ (d.voto * 2)|round(0)|int }}/100)</span>
           {% else %}
           <span class="badge badge-amber">⭐ {{ '%.1f'|format(d.voto) }}/10</span>
           {% endif %}
@@ -1103,42 +1324,75 @@ body.wet-hands-mode input[type="checkbox"] { width:26px !important; height:26px 
       </div>
 
       {% if is_ub %}
-        <!-- Formato Unionbirrai UBT -->
         <div class="ub-sezione-label">👁 Esame Visivo</div>
         <div class="ub-score-row">
           {% for v,lbl in [(d.limpidezza,'Limpidezza'),(d.colore,'Colore'),(d.schiuma,'Schiuma')] %}
           {% if v is not none %}<div class="ub-score-pill"><strong>{{ v }}</strong><span class="ub-score-label">/5 {{ lbl }}</span></div>{% endif %}
           {% endfor %}
           <div class="ub-score-pill" style="background:var(--panel);">
-            <strong>{{ ((d.limpidezza or 0)+(d.colore or 0)+(d.schiuma or 0))|round(1) }}</strong>
-            <span class="ub-score-label">/15</span>
+            <strong>{{ ((d.limpidezza or 0)+(d.colore or 0)+(d.schiuma or 0))|round(1) }}</strong><span class="ub-score-label">/15</span>
           </div>
         </div>
+        {% if u.birra_colore or u.birra_limpidezza or u.schiuma_abbondanza or u.schiuma_persistenza or u.schiuma_grana %}
+        <div class="ub-meta-pills">
+          {% if u.birra_colore %}<span class="ub-meta-pill">Colore: {{ u.birra_colore }}</span>{% endif %}
+          {% if u.birra_limpidezza %}<span class="ub-meta-pill">{{ u.birra_limpidezza }}</span>{% endif %}
+          {% if u.schiuma_abbondanza %}<span class="ub-meta-pill">Schiuma: {{ u.schiuma_abbondanza }}</span>{% endif %}
+          {% if u.schiuma_persistenza %}<span class="ub-meta-pill">Persist.: {{ u.schiuma_persistenza }}</span>{% endif %}
+          {% if u.schiuma_grana %}<span class="ub-meta-pill">Grana: {{ u.schiuma_grana }}</span>{% endif %}
+          {% if u.schiuma_colore %}<span class="ub-meta-pill">{{ u.schiuma_colore }}</span>{% endif %}
+          {% if u.effervescenza_visiva %}<span class="ub-meta-pill">Efferv.: {{ u.effervescenza_visiva }}</span>{% endif %}
+        </div>
+        {% endif %}
+
         <div class="ub-sezione-label">👃 Esame Olfattivo</div>
         <div class="ub-score-row">
           {% for v,lbl in [(d.intensita_olfattiva,'Intensità'),(d.finezza_olfattiva,'Finezza'),(d.complessita_olfattiva,'Complessità')] %}
           {% if v is not none %}<div class="ub-score-pill"><strong>{{ v }}</strong><span class="ub-score-label">/5 {{ lbl }}</span></div>{% endif %}
           {% endfor %}
           <div class="ub-score-pill" style="background:var(--panel);">
-            <strong>{{ ((d.intensita_olfattiva or 0)+(d.finezza_olfattiva or 0)+(d.complessita_olfattiva or 0))|round(1) }}</strong>
-            <span class="ub-score-label">/15</span>
+            <strong>{{ ((d.intensita_olfattiva or 0)+(d.finezza_olfattiva or 0)+(d.complessita_olfattiva or 0))|round(1) }}</strong><span class="ub-score-label">/15</span>
           </div>
         </div>
-        <div class="ub-sezione-label">👅 Esame Gusto-Olfattivo</div>
+        {% if u.olfatto_intensita or u.olfatto_persistenza or u.aromi or u.difetti %}
+        <div class="ub-meta-pills">
+          {% if u.olfatto_intensita %}<span class="ub-meta-pill">Int.: {{ u.olfatto_intensita }}</span>{% endif %}
+          {% if u.olfatto_persistenza %}<span class="ub-meta-pill">Persist.: {{ u.olfatto_persistenza }}</span>{% endif %}
+          {% for a in (u.aromi or []) %}<span class="ub-meta-pill aro">{{ a }}</span>{% endfor %}
+          {% for df in (u.difetti or []) %}<span class="ub-meta-pill dif">⚠ {{ df }}</span>{% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="ub-sezione-label">👅 Esame Gustativo &amp; Mouthfeel</div>
         <div class="ub-score-row">
           {% for v,lbl in [(d.corpo,'Corpo'),(d.equilibrio,'Equilibrio'),(d.persistenza_gusto_olfattiva,'PGO')] %}
           {% if v is not none %}<div class="ub-score-pill"><strong>{{ v }}</strong><span class="ub-score-label">/5 {{ lbl }}</span></div>{% endif %}
           {% endfor %}
           <div class="ub-score-pill" style="background:var(--panel);">
-            <strong>{{ ((d.corpo or 0)+(d.equilibrio or 0)+(d.persistenza_gusto_olfattiva or 0))|round(1) }}</strong>
-            <span class="ub-score-label">/15</span>
+            <strong>{{ ((d.corpo or 0)+(d.equilibrio or 0)+(d.persistenza_gusto_olfattiva or 0))|round(1) }}</strong><span class="ub-score-label">/15</span>
           </div>
         </div>
+        {% if u.gusto_dolce or u.gusto_amaro or u.gusto_acido or u.corpo_desc or u.carbonazione_bocca or u.calore_alcolico or u.astringenza %}
+        <div class="ub-meta-pills">
+          {% if u.gusto_dolce %}<span class="ub-meta-pill">Dolce: {{ u.gusto_dolce }}</span>{% endif %}
+          {% if u.gusto_amaro %}<span class="ub-meta-pill">Amaro: {{ u.gusto_amaro }}</span>{% endif %}
+          {% if u.gusto_acido %}<span class="ub-meta-pill">Acido: {{ u.gusto_acido }}</span>{% endif %}
+          {% if u.gusto_salato %}<span class="ub-meta-pill">Salato: {{ u.gusto_salato }}</span>{% endif %}
+          {% if u.corpo_desc %}<span class="ub-meta-pill">Corpo: {{ u.corpo_desc }}</span>{% endif %}
+          {% if u.carbonazione_bocca %}<span class="ub-meta-pill">Carb.: {{ u.carbonazione_bocca }}</span>{% endif %}
+          {% if u.calore_alcolico %}<span class="ub-meta-pill">Alcol: {{ u.calore_alcolico }}</span>{% endif %}
+          {% if u.astringenza %}<span class="ub-meta-pill">Astring.: {{ u.astringenza }}</span>{% endif %}
+        </div>
+        {% endif %}
+        {% if u.retrolfatto %}<div style="font-size:12px;color:var(--text);margin:4px 0;"><strong>Retrolfatto:</strong> {{ u.retrolfatto }}</div>{% endif %}
+
         <div class="ub-sezione-label">⭐ Impressione Generale</div>
         <div class="ub-score-row">
           {% if d.impressione_generale is not none %}
           <div class="ub-score-pill"><strong>{{ d.impressione_generale }}</strong><span class="ub-score-label">/5 Armonia</span></div>
           {% endif %}
+          {% if u.aderenza_stile %}<div class="ub-score-pill"><span class="ub-score-label">Stile:</span> <strong>{{ u.aderenza_stile }}</strong></div>{% endif %}
+          {% if u.giudizio_ubt %}<div class="ub-score-pill"><strong>{{ u.giudizio_ubt }}</strong></div>{% endif %}
         </div>
       {% else %}
         <!-- Formato legacy -->
@@ -1301,12 +1555,38 @@ function ubUpdate(el) {
     return s + (r ? parseFloat(r.value) : 0);
   }, 0);
   document.getElementById('ub-tot').textContent = totale.toFixed(1).replace('.0','');
+  const tot100 = document.getElementById('ub-tot-100');
+  if (tot100) tot100.textContent = Math.round(totale * 2);
   // giudizio
   let giudizio = '—';
   for (const [min, max, lbl] of UB_GIUDIZI) {
     if (totale >= min && totale < max) { giudizio = lbl; break; }
   }
   document.getElementById('ub-giudizio-live').textContent = giudizio;
+}
+function ubToggleChip(el) {
+  el.classList.toggle('sel');
+  if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) {}
+}
+function ubSerialize() {
+  const form = document.getElementById('ub-form');
+  const out = {};
+  if (!form) return;
+  form.querySelectorAll('[data-ubt]').forEach(el => {
+    const k = el.getAttribute('data-ubt');
+    const v = (el.value || '').trim();
+    if (k && v) out[k] = v;
+  });
+  const aromi = Array.from(form.querySelectorAll('.ub-chip.sel[data-chip-group="aromi"]')).map(c => c.textContent.trim());
+  const difetti = Array.from(form.querySelectorAll('.ub-chip.sel[data-chip-group="difetti"]')).map(c => c.textContent.trim());
+  if (aromi.length) out.aromi = aromi;
+  if (difetti.length) out.difetti = difetti;
+  if (!out.giudizio_ubt) {
+    const gLive = document.getElementById('ub-giudizio-live')?.textContent?.trim();
+    if (gLive && gLive !== '—') out.giudizio_ubt = gLive;
+  }
+  const hidden = document.getElementById('ub-dettagli-json');
+  if (hidden) hidden.value = JSON.stringify(out);
 }
 </script>
 {% endif %}

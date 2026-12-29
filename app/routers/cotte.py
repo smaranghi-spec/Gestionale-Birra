@@ -840,14 +840,27 @@ def aggiungi_degustazione(
     persistenza_gusto_olfattiva: float = Form(0),
     # Impressione Generale
     impressione_generale: float = Form(0),
+    # Dettagli descrittivi Unionbirrai UBT (JSON)
+    dettagli_ubt_json: str = Form(""),
     note: str = Form(""),
     db: Session = Depends(get_db),
 ):
     from datetime import date as _date
+    import json as _json
     ub_fields = [limpidezza, colore, schiuma, intensita_olfattiva, finezza_olfattiva,
                  complessita_olfattiva, corpo, equilibrio, persistenza_gusto_olfattiva,
                  impressione_generale]
     totale_ub = round(sum(ub_fields), 1)
+
+    dettagli_clean = None
+    if dettagli_ubt_json and dettagli_ubt_json.strip():
+        try:
+            parsed = _json.loads(dettagli_ubt_json)
+            if isinstance(parsed, dict):
+                dettagli_clean = _json.dumps(parsed, ensure_ascii=False)
+        except Exception:
+            dettagli_clean = None
+
     d = Degustazione(
         cotta_id=cotta_id,
         data=data or _date.today().isoformat(),
@@ -862,12 +875,13 @@ def aggiungi_degustazione(
         equilibrio=equilibrio or None,
         persistenza_gusto_olfattiva=persistenza_gusto_olfattiva or None,
         impressione_generale=impressione_generale or None,
+        dettagli_ubt=dettagli_clean,
         note=note or None,
         voto=totale_ub if totale_ub > 0 else None,
     )
     db.add(d)
     db.commit()
-    return RedirectResponse(f"/cotte/{cotta_id}#degustazioni", status_code=303)
+    return RedirectResponse(f"/cotte/{cotta_id}?tab=deg", status_code=303)
 
 
 @router.post("/cotte/{cotta_id}/degustazioni/{deg_id}/elimina")

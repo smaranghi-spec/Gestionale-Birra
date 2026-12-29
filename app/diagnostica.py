@@ -607,10 +607,12 @@ def analizza_cotta(cotta: Cotta, fonti_map: Optional[Dict[str, Dict]] = None) ->
                 "SCI-04", fonti_map
             ))
 
-    # Text mining sulle note cotta + note degustazioni
+    # Text mining sulle note cotta + note/difetti degustazioni Unionbirrai
     all_notes = " ".join(filter(None, [
         cotta.note, cotta.note_ferm, cotta.note_cond, cotta.note_imbott,
         *[d.note for d in degustazioni if d.note],
+        *[" ".join(d.ubt.get("difetti") or []) for d in degustazioni if d.ubt.get("difetti")],
+        *[d.ubt.get("retrolfatto") for d in degustazioni if d.ubt.get("retrolfatto")],
         *[e.note for e in (cotta.log or []) if e.note],
     ])).lower()
 

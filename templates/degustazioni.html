@@ -95,6 +95,10 @@
   font-weight: 600;
   color: var(--text);
 }
+.ub-meta-pills { display: flex; flex-wrap: wrap; gap: 5px; margin: 4px 0 6px; }
+.ub-meta-pill { font-size: 11px; padding: 2px 8px; border-radius: 12px; background: rgba(255,255,255,0.04); border: 1px solid var(--border); color: var(--text); }
+.ub-meta-pill.dif { background: var(--red-dim); border-color: var(--red); color: var(--red); font-weight: 700; }
+.ub-meta-pill.aro { background: rgba(88,166,255,0.1); border-color: rgba(88,166,255,0.35); color: var(--blue); }
 .deg-scores { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
 .deg-score { text-align: center; }
 .dsv { font-size: 16px; font-weight: 700; color: var(--amber); }
@@ -175,16 +179,19 @@
 
   <div class="deg-grid">
     {% for d in cotta.degustazioni %}
-    {% set is_ub = d.limpidezza is not none or d.corpo is not none %}
+    {% set is_ub = d.limpidezza is not none or d.corpo is not none or d.ubt %}
+    {% set u = d.ubt %}
     <div class="ub-card">
       <div class="ub-card-header">
         <div>
           <strong>{{ d.degustatore or 'Anonimo' }}</strong>
           <span style="color:var(--muted);font-size:12px;margin-left:8px;">{{ d.data }}</span>
+          {% if u.stile_riferimento %}<span class="badge badge-gray" style="margin-left:6px;">{{ u.stile_riferimento }}</span>{% endif %}
+          {% if u.temperatura_servizio %}<span style="color:var(--muted);font-size:11px;margin-left:4px;">🌡 {{ u.temperatura_servizio }}°C</span>{% endif %}
         </div>
         {% if d.voto is not none %}
           {% if is_ub %}
-          <span class="ub-badge-totale">{{ '%.1f'|format(d.voto) }} / 50</span>
+          <span class="ub-badge-totale">{{ '%.1f'|format(d.voto) }}/50 ({{ (d.voto * 2)|round(0)|int }}/100)</span>
           {% else %}
           <span class="badge badge-amber">⭐ {{ '%.1f'|format(d.voto) }}/10</span>
           {% endif %}
@@ -199,6 +206,15 @@
           {% endfor %}
           <div class="ub-score-parziale">{{ ((d.limpidezza or 0)+(d.colore or 0)+(d.schiuma or 0))|round(1) }}/15</div>
         </div>
+        {% if u.birra_colore or u.birra_limpidezza or u.schiuma_abbondanza or u.schiuma_persistenza %}
+        <div class="ub-meta-pills">
+          {% if u.birra_colore %}<span class="ub-meta-pill">{{ u.birra_colore }}</span>{% endif %}
+          {% if u.birra_limpidezza %}<span class="ub-meta-pill">{{ u.birra_limpidezza }}</span>{% endif %}
+          {% if u.schiuma_abbondanza %}<span class="ub-meta-pill">Schiuma: {{ u.schiuma_abbondanza }}</span>{% endif %}
+          {% if u.schiuma_persistenza %}<span class="ub-meta-pill">{{ u.schiuma_persistenza }}</span>{% endif %}
+          {% if u.schiuma_grana %}<span class="ub-meta-pill">Grana: {{ u.schiuma_grana }}</span>{% endif %}
+        </div>
+        {% endif %}
 
         <div class="ub-sezione-label">👃 Esame Olfattivo</div>
         <div class="ub-score-row">
@@ -207,19 +223,39 @@
           {% endfor %}
           <div class="ub-score-parziale">{{ ((d.intensita_olfattiva or 0)+(d.finezza_olfattiva or 0)+(d.complessita_olfattiva or 0))|round(1) }}/15</div>
         </div>
+        {% if u.olfatto_intensita or u.aromi or u.difetti %}
+        <div class="ub-meta-pills">
+          {% if u.olfatto_intensita %}<span class="ub-meta-pill">Int.: {{ u.olfatto_intensita }}</span>{% endif %}
+          {% for a in (u.aromi or []) %}<span class="ub-meta-pill aro">{{ a }}</span>{% endfor %}
+          {% for df in (u.difetti or []) %}<span class="ub-meta-pill dif">⚠ {{ df }}</span>{% endfor %}
+        </div>
+        {% endif %}
 
-        <div class="ub-sezione-label">👅 Esame Gusto-Olfattivo</div>
+        <div class="ub-sezione-label">👅 Esame Gustativo &amp; Mouthfeel</div>
         <div class="ub-score-row">
           {% for v,lbl in [(d.corpo,'Corpo'),(d.equilibrio,'Equilibrio'),(d.persistenza_gusto_olfattiva,'PGO')] %}
           {% if v is not none %}<div class="ub-score-pill"><strong>{{ v }}</strong><span class="ub-score-label">/5 {{ lbl }}</span></div>{% endif %}
           {% endfor %}
           <div class="ub-score-parziale">{{ ((d.corpo or 0)+(d.equilibrio or 0)+(d.persistenza_gusto_olfattiva or 0))|round(1) }}/15</div>
         </div>
+        {% if u.gusto_dolce or u.gusto_amaro or u.corpo_desc or u.carbonazione_bocca %}
+        <div class="ub-meta-pills">
+          {% if u.gusto_dolce %}<span class="ub-meta-pill">Dolce: {{ u.gusto_dolce }}</span>{% endif %}
+          {% if u.gusto_amaro %}<span class="ub-meta-pill">Amaro: {{ u.gusto_amaro }}</span>{% endif %}
+          {% if u.gusto_acido %}<span class="ub-meta-pill">Acido: {{ u.gusto_acido }}</span>{% endif %}
+          {% if u.corpo_desc %}<span class="ub-meta-pill">Corpo: {{ u.corpo_desc }}</span>{% endif %}
+          {% if u.carbonazione_bocca %}<span class="ub-meta-pill">Carb.: {{ u.carbonazione_bocca }}</span>{% endif %}
+          {% if u.calore_alcolico %}<span class="ub-meta-pill">Alcol: {{ u.calore_alcolico }}</span>{% endif %}
+        </div>
+        {% endif %}
+        {% if u.retrolfatto %}<div style="font-size:12px;color:var(--text);margin:4px 0;"><strong>Retrolfatto:</strong> {{ u.retrolfatto }}</div>{% endif %}
 
-        {% if d.impressione_generale is not none %}
+        {% if d.impressione_generale is not none or u.aderenza_stile or u.giudizio_ubt %}
         <div class="ub-sezione-label">⭐ Impressione Generale</div>
         <div class="ub-score-row">
-          <div class="ub-score-pill"><strong>{{ d.impressione_generale }}</strong><span class="ub-score-label">/5 Armonia</span></div>
+          {% if d.impressione_generale is not none %}<div class="ub-score-pill"><strong>{{ d.impressione_generale }}</strong><span class="ub-score-label">/5 Armonia</span></div>{% endif %}
+          {% if u.aderenza_stile %}<div class="ub-score-pill"><span class="ub-score-label">Stile:</span> <strong>{{ u.aderenza_stile }}</strong></div>{% endif %}
+          {% if u.giudizio_ubt %}<div class="ub-score-pill"><strong>{{ u.giudizio_ubt }}</strong></div>{% endif %}
         </div>
         {% endif %}
 
